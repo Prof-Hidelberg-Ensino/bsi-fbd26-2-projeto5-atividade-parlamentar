@@ -50,7 +50,16 @@ ENDPOINTS = {
         "http://dadosabertos.camara.leg.br/arquivos/deputadosProfissoes/{formato}/deputadosProfissoes.{formato}"
     ],
     "Eventos": [
-        "http://dadosabertos.camara.leg.br/arquivos/eventos/{formato}/eventos-{ano}.{formato}"
+        "http://dadosabertos.camara.leg.br/arquivos/eventos/{formato}/eventos-{ano}.{formato}",
+        "http://dadosabertos.camara.leg.br/arquivos/eventosPresencaDeputados/{formato}/eventosPresencaDeputados-{ano}.{formato}",
+        "http://dadosabertos.camara.leg.br/arquivos/eventosOrgaos/{formato}/eventosOrgaos-{ano}.{formato}"
+    ],
+    "Votacoes": [
+        "http://dadosabertos.camara.leg.br/arquivos/votacoes/{formato}/votacoes-{ano}.{formato}",
+        "http://dadosabertos.camara.leg.br/arquivos/votacoesVotos/{formato}/votacoesVotos-{ano}.{formato}",
+        "http://dadosabertos.camara.leg.br/arquivos/votacoesOrientacoes/{formato}/votacoesOrientacoes-{ano}.{formato}",
+        "http://dadosabertos.camara.leg.br/arquivos/votacoesProposicoes/{formato}/votacoesProposicoes-{ano}.{formato}",
+        "http://dadosabertos.camara.leg.br/arquivos/votacoesObjetos/{formato}/votacoesObjetos-{ano}.{formato}"
     ]
 }
 
