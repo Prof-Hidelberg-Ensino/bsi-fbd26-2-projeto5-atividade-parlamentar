@@ -17,11 +17,14 @@ O repositório contém a coleta de dados brutos, um script de extração em mass
 
 ```text
 .
-├── data/raw/           # Dados brutos em JSON, organizados por categoria
-├── data/complementar/  # Presenças, CPF e histórico dos deputados e tabelas de referência
-├── docs/phase01/       # Relatório da primeira fase e apresentação em PDF
-├── docs/entidades.md   # Entidades do modelo conceitual
-├── docs/relacionamentos.md # Relacionamentos do modelo conceitual
+├── data/
+│   ├── raw/           # Dados brutos em JSON, organizados por categoria
+│   ├── complementar/  # Presenças, CPF e histórico dos deputados e tabelas de referência
+├── docs/
+│   ├── phase01/       # Relatório da primeira fase e apresentação em PDF
+│   ├── entidades.md   # Entidades do modelo conceitual
+│   ├── relacionamentos.md # Relacionamentos do modelo conceitual
+│   ├── atributos.md   # Atríbutos do modelo conceitual
 ├── scripts/
 │   ├── main.py         # Extrator de arquivos da Câmara dos Deputados
 │   ├── requirements.txt
