@@ -18,13 +18,16 @@ O repositório contém a coleta de dados brutos, um script de extração em mass
 ```text
 .
 ├── data/raw/           # Dados brutos em JSON, organizados por categoria
+├── data/complementar/  # Presenças, CPF e histórico dos deputados e tabelas de referência
 ├── docs/phase01/       # Relatório da primeira fase e apresentação em PDF
+├── docs/entidades.md   # Entidades do modelo conceitual
+├── docs/relacionamentos.md # Relacionamentos do modelo conceitual
 ├── scripts/
 │   ├── main.py         # Extrator de arquivos da Câmara dos Deputados
 │   ├── requirements.txt
 │   ├── baixar_dados.bat # Execução no Windows
 │   └── baixar_dados.sh  # Execução no Linux/macOS
-└── readme.md
+└── README.md
 ```
 
 As categorias já presentes em `data/raw/` são: deputados, despesas, proposições (incluindo autores e temas), órgãos, frentes parlamentares, grupos, legislaturas e eventos.
@@ -80,7 +83,8 @@ O extrator organiza os arquivos por categoria, pula arquivos existentes com tama
 ## Escopo e limitações dos dados
 
 - O recorte analítico é 2023–2026; arquivos gerais de cadastro podem conter registros históricos fora desse período.
-- O script prevê downloads de votações e presenças em eventos, mas esses conjuntos não estão presentes nos dados brutos atuais. Análises de votos e frequência dependem de coleta complementar.
+- Presenças em eventos e os dados que só existem na API (CPF e histórico dos deputados) estão em `data/complementar/`; ver o README da pasta. O extrator não coleta os dados da API.
+- Os arquivos de despesas estão em `data/raw/Despesas/Ano-YYYY.json/Ano-YYYY.json` (uma pasta com o nome do arquivo, resultado da descompactação).
 - A documentação identifica desafios de autoria institucional, histórico de filiação partidária e consistência de datas, que devem orientar o tratamento e a modelagem dos dados.
 - Os resultados dependem da disponibilidade e do conteúdo dos arquivos fornecidos pela Câmara; executar o extrator não garante que todos os conjuntos tenham sido baixados com sucesso.
 
@@ -88,6 +92,8 @@ O extrator organiza os arquivos por categoria, pula arquivos existentes com tama
 
 - [Relatório da Fase 01](docs/phase01/relatorio.md): escopo, dicionário inicial, relações entre entidades, diagnóstico dos dados e escolha do subtema.
 - [Apresentação em PDF](docs/phase01/Modelagem-Relacional-e-Analise-Integrada-da-Camara-dos-Deputados-2023-2026.pdf).
+- [Entidades](docs/entidades.md) e [Relacionamentos](docs/relacionamentos.md) do modelo conceitual.
+- [Dados complementares](data/complementar/README.md): origem de cada arquivo e ressalvas.
 
 ## Equipe
 
