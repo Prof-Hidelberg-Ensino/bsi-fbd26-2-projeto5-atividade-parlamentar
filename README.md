@@ -3,6 +3,9 @@
 Vídeo da apresentação (Google Drive):
 https://drive.google.com/file/d/1N4YRDecmMtoh6xSj_ZPO5cW-PMmeqTdB/view?usp=drive_link
 
+Vídeo da fase 2 (YouTube): 
+https://youtu.be/njVO2HobShY
+
 Projeto acadêmico da disciplina **Fundamentos de Banco de Dados (FBD)**, da **UAST/UFRPE**, com foco nos dados abertos da Câmara dos Deputados no período de **2023 a 2026**.
 
 ## Objetivo
