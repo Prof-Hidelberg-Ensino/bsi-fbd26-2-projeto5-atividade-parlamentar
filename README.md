@@ -24,10 +24,10 @@ O repositório contém a coleta de dados brutos, um script de extração em mass
 │   ├── raw/           # Dados brutos em JSON, organizados por categoria
 │   ├── complementar/  # Presenças, CPF e histórico dos deputados e tabelas de referência
 ├── docs/
-│   ├── phase01/       # Relatório da primeira fase e apresentação em PDF
-│   ├── entidades.md   # Entidades do modelo conceitual
-│   ├── relacionamentos.md # Relacionamentos do modelo conceitual
-│   ├── atributos.md   # Atríbutos do modelo conceitual
+│   ├── 1va/
+│   │   ├── phase01/   # Relatório da primeira fase e apresentação em PDF
+│   │   └── phase02/   # Modelo conceitual, DER, dicionário de dados e apresentação
+│   └── 2va/           # Documentações e entregas da 2VA
 ├── scripts/
 │   ├── main.py         # Extrator de arquivos da Câmara dos Deputados
 │   ├── requirements.txt
@@ -96,9 +96,9 @@ O extrator organiza os arquivos por categoria, pula arquivos existentes com tama
 
 ## Documentação
 
-- [Relatório da Fase 01](docs/phase01/relatorio.md): escopo, dicionário inicial, relações entre entidades, diagnóstico dos dados e escolha do subtema.
-- [Apresentação em PDF](docs/phase01/Modelagem-Relacional-e-Analise-Integrada-da-Camara-dos-Deputados-2023-2026.pdf).
-- [Entidades](docs/entidades.md) e [Relacionamentos](docs/relacionamentos.md) do modelo conceitual.
+- [Relatório da Fase 01](docs/1va/phase01/relatorio.md): escopo, dicionário inicial, relações entre entidades, diagnóstico dos dados e escolha do subtema.
+- [Apresentação em PDF](docs/1va/phase01/Modelagem-Relacional-e-Analise-Integrada-da-Camara-dos-Deputados-2023-2026.pdf).
+- [Fase 02 (1VA)](docs/1va/phase02/): [Entidades](docs/1va/phase02/entidades.md), [Relacionamentos](docs/1va/phase02/relacionamentos.md), [Atributos](docs/1va/phase02/atributos.md) e [Dicionário de Dados](docs/1va/phase02/dicionario.md).
 - [Dados complementares](data/complementar/README.md): origem de cada arquivo e ressalvas.
 
 ## Equipe
