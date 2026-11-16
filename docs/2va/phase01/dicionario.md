@@ -9,10 +9,10 @@
 
 | Atributo | Descrição | Tipo de Dado | Restrições | Observações |
 | --- | --- | --- | --- | --- |
-| `idDeputado` | Código identificador do deputado | INTEGER | Chave primária, único e não nulo | Obtido da URI em `deputados.json` |
-| `nome` | Nome parlamentar do deputado | TEXT | Pode ser nulo conforme a fonte | Utilizado para identificação e exibição |
-| `nomeCivil` | Nome civil completo do deputado | TEXT | Pode ser nulo | Obtido de `deputados.json` |
-| `cpf` | CPF do deputado | VARCHAR(11) | Exatamente 11 dígitos quando preenchido; pode ser nulo | Utilizado para associar despesas ao deputado. Preservar zeros iniciais |
+| `idDeputado` | Código identificador do deputado | `INTEGER` | Chave primária, NOT NULL | Obtido da URI em `deputados.json` |
+| `nome` | Nome parlamentar do deputado | `VARCHAR(150)` | NOT NULL | Utilizado para identificação e exibição |
+| `nomeCivil` | Nome civil completo do deputado | `VARCHAR(255)` | NULL | Obtido de `deputados.json` |
+| `cpf` | CPF do deputado | `VARCHAR(11)` | NULL, UNIQUE, CHECK de 11 dígitos numéricos | Utilizado para associar despesas ao deputado. Preserva zeros iniciais |
 
 ### 1.2. Partido
 
@@ -20,8 +20,8 @@
 
 | Atributo | Descrição | Tipo de Dado | Restrições | Observações |
 | --- | --- | --- | --- | --- |
-| `idPartido` | Código identificador do partido | INTEGER | Chave primária, único e não nulo | Extraído de `uriPartido` em `deputadosHistorico.json` |
-| `siglaPartido` | Sigla do partido político | TEXT | Pode ser nulo conforme a fonte | Não é utilizada como chave primária, pois pode sofrer alterações |
+| `idPartido` | Código identificador do partido | `INTEGER` | Chave primária, NOT NULL | Extraído de `uriPartido` em `deputadosHistorico.json` |
+| `siglaPartido` | Sigla do partido político | `VARCHAR(20)` | NOT NULL | Não é utilizada como chave primária, pois pode sofrer alterações |
 
 ### 1.3. Fornecedor
 
@@ -29,8 +29,8 @@
 
 | Atributo | Descrição | Tipo de Dado | Restrições | Observações |
 | --- | --- | --- | --- | --- |
-| `cnpjCPF` | CPF ou CNPJ do fornecedor | VARCHAR(14) | Chave primária, único, não nulo, 11 ou 14 dígitos | Armazenado sem pontuação, preservando zeros iniciais |
-| `nomeFornecedor` | Nome ou razão social do fornecedor | TEXT | Pode ser nulo conforme a fonte | Obtido do campo `fornecedor` nas despesas |
+| `cnpjCPF` | CPF ou CNPJ do fornecedor | `VARCHAR(14)` | Chave primária, NOT NULL, CHECK de 11 ou 14 dígitos numéricos | Armazenado sem pontuação, preservando zeros iniciais |
+| `nomeFornecedor` | Nome ou razão social do fornecedor | `VARCHAR(255)` | NULL | Obtido do campo `fornecedor` nos arquivos de despesas |
 
 ### 1.4. Despesa
 
@@ -40,31 +40,22 @@
 
 | Atributo | Descrição | Tipo de Dado | Restrições | Observações |
 | --- | --- | --- | --- | --- |
-| `idDespesa` | Código interno da despesa | BIGINT | Chave primária, único e não nulo | Identificador substituto gerado durante a carga |
-| `idDocumento` | Código do documento da despesa | INTEGER | Pode ser nulo e repetido | Não serve como chave primária |
-| `numeroDocumento` | Número da nota ou comprovante | TEXT | Pode ser nulo | Obtido do campo `numero` |
-| `tipoDocumento` | Código do tipo de documento | TEXT | Pode ser nulo | Identifica o tipo de comprovante |
-| `dataEmissao` | Data e hora de emissão do documento | TIMESTAMP | Pode ser nulo | Utilizada na análise de despesas durante recessos |
-| `mes` | Mês de competência da despesa | SMALLINT | Não nulo; valores de 1 a 12 | Independente do mês de emissão |
-| `ano` | Ano de competência da despesa | INTEGER | Não nulo | Utilizado no agrupamento temporal |
-| `numeroSubCota` | Código da categoria da despesa | INTEGER | Conforme valores da fonte | Identifica a categoria do gasto |
-| `descricao` | Descrição da categoria da despesa | TEXT | Pode ser nulo | Classificação do gasto |
-| `valorDocumento` | Valor bruto do documento | NUMERIC(15,2) | Conforme valores da fonte | Valor monetário em reais |
-| `valorGlosa` | Valor glosado da despesa | NUMERIC(15,2) | Conforme valores da fonte | Valor informado como glosado |
-| `valorLiquido` | Valor líquido da despesa | NUMERIC(15,2) | Pode conter valores negativos | Utilizado nos cálculos de gastos |
-| `parcela` | Número da parcela | INTEGER | Pode ser nulo | Identificação da parcela informada |
-| `urlDocumento` | Endereço eletrônico do comprovante | TEXT | Pode ser nulo | Permite consultar o documento original |
-| `idDeputado` | Identificador do deputado associado | INTEGER | Chave estrangeira, pode ser nula | Referencia `Deputado(idDeputado)` |
-| `cnpjCPF` | Identificador do fornecedor associado | VARCHAR(14) | Chave estrangeira, pode ser nula | Referencia `Fornecedor(cnpjCPF)` |
-
-**Observações:**
-
-- Das 775.769 despesas identificadas no levantamento anterior, 767.983 possuem deputado associado.
-- As demais incluem despesas de lideranças partidárias e registros de deputados não identificados na base utilizada.
-- Foram identificadas 153.460 despesas sem CPF ou CNPJ do fornecedor.
-- Por esse motivo, as chaves estrangeiras `idDeputado` e `cnpjCPF` admitem valores nulos.
-- As despesas sem fornecedor identificado podem ser utilizadas nas análises de gastos, desde que possuam deputado associado.
-- Os valores líquidos devem ser armazenados conforme publicados pela fonte.
+| `idDespesa` | Código interno da despesa | `BIGINT` | Chave primária, NOT NULL, GENERATED ALWAYS AS IDENTITY | Identificador substituto gerado automaticamente |
+| `idDocumento` | Código do documento da despesa | `BIGINT` | NULL | Pode apresentar valores repetidos e não serve como chave primária |
+| `numeroDocumento` | Número da nota ou comprovante | `VARCHAR(100)` | NULL | Obtido do campo `numero` |
+| `tipoDocumento` | Código do tipo de documento | `VARCHAR(20)` | NULL | Identifica o tipo de comprovante |
+| `dataEmissao` | Data e hora de emissão do documento | `TIMESTAMP` | NULL | Utilizada na análise de despesas durante recessos |
+| `mes` | Mês de competência da despesa | `INTEGER` | NOT NULL, CHECK entre 1 e 12 | Independente do mês de emissão |
+| `ano` | Ano de competência da despesa | `INTEGER` | NOT NULL | Utilizado no agrupamento temporal |
+| `numeroSubCota` | Código da categoria da despesa | `INTEGER` | NOT NULL | Identifica a categoria do gasto |
+| `descricao` | Descrição da categoria da despesa | `VARCHAR(255)` | NOT NULL | Classificação do gasto |
+| `valorDocumento` | Valor bruto do documento | `NUMERIC(12,2)` | NOT NULL | Valor monetário em reais |
+| `valorGlosa` | Valor glosado da despesa | `NUMERIC(12,2)` | NOT NULL, DEFAULT 0.00 | Valor informado como glosado |
+| `valorLiquido` | Valor líquido da despesa | `NUMERIC(12,2)` | NOT NULL | Utilizado nos cálculos de gastos. Admite valores negativos referentes a restituições e estornos |
+| `parcela` | Número da parcela | `INTEGER` | NOT NULL, DEFAULT 0 | Identificação da parcela informada |
+| `urlDocumento` | Endereço eletrônico do comprovante | `TEXT` | NULL | Permite consultar o documento original |
+| `idDeputado` | Identificador do deputado associado | `INTEGER` | Chave estrangeira, NULL, ON DELETE SET NULL, ON UPDATE CASCADE | Referencia `Deputado(idDeputado)`. Algumas despesas pertencem a lideranças partidárias ou deputados não identificados na base |
+| `cnpjCPF` | Identificador do fornecedor associado | `VARCHAR(14)` | Chave estrangeira, NULL, ON DELETE SET NULL, ON UPDATE CASCADE | Referencia `Fornecedor(cnpjCPF)`. Existem despesas sem documento do fornecedor |
 
 ### 1.5. Proposicao
 
@@ -72,22 +63,15 @@
 
 | Atributo | Descrição | Tipo de Dado | Restrições | Observações |
 | --- | --- | --- | --- | --- |
-| `idProposicao` | Código identificador da proposição | INTEGER | Chave primária, único e não nulo | Obtido de `proposicoes-YYYY.json` |
-| `siglaTipo` | Sigla do tipo da proposição | TEXT | Conforme valores da fonte | `PL` identifica projetos de lei |
-| `numero` | Número da proposição | INTEGER | Conforme valores da fonte | Numeração legislativa |
-| `ano` | Ano da proposição | INTEGER | Conforme valores da fonte | Ano de identificação |
-| `ementa` | Resumo do conteúdo da proposição | TEXT | Pode ser nulo | Descreve o objetivo da proposta |
-| `dataApresentacao` | Data e hora de apresentação | TIMESTAMP | Pode ser nula | Registro de apresentação |
-| `idSituacao` | Código da situação mais recente | INTEGER | Pode ser nulo | Obtido de `ultimoStatus.idSituacao` |
-| `descricaoSituacao` | Descrição da situação legislativa | TEXT | Pode ser nulo | Obtida de `ultimoStatus.descricaoSituacao` |
-| `dataUltimoStatus` | Data do último status informado | TIMESTAMP | Pode ser nulo | Não equivale necessariamente à data de aprovação |
-
-**Observações:**
-
-- Os atributos `idSituacao` e `descricaoSituacao` são provenientes do objeto `ultimoStatus` dos arquivos de proposições.
-- O código `1140`, associado ao tipo `PL`, é utilizado para identificar projetos de lei transformados em norma jurídica.
-- Deve ser verificado se `idSituacao` determina unicamente `descricaoSituacao`.
-- Caso essa dependência funcional seja confirmada, os atributos poderão ser separados em uma tabela de referência denominada `Situacao_Proposicao`, para atender à terceira forma normal.
+| `idProposicao` | Código identificador da proposição | `INTEGER` | Chave primária, NOT NULL | Obtido de `proposicoes-YYYY.json` |
+| `siglaTipo` | Sigla do tipo da proposição | `VARCHAR(20)` | NOT NULL | `PL` identifica projetos de lei |
+| `numero` | Número da proposição | `INTEGER` | NOT NULL | Numeração legislativa |
+| `ano` | Ano da proposição | `INTEGER` | NOT NULL | Ano de identificação da proposição |
+| `ementa` | Resumo do conteúdo da proposição | `TEXT` | NULL | Descreve o objetivo da proposta |
+| `dataApresentacao` | Data e hora de apresentação da proposição | `TIMESTAMP` | NOT NULL | Registro de apresentação |
+| `idSituacao` | Código da situação mais recente | `INTEGER` | NULL | Obtido de `ultimoStatus.idSituacao`. O código `1140` identifica a transformação em norma jurídica |
+| `descricaoSituacao` | Descrição da situação legislativa | `VARCHAR(255)` | NULL | Obtida de `ultimoStatus.descricaoSituacao` |
+| `dataUltimoStatus` | Data e hora do último status informado | `TIMESTAMP` | NULL | Não equivale necessariamente à data de aprovação ou publicação da lei |
 
 ### 1.6. Orgao
 
@@ -95,16 +79,11 @@
 
 | Atributo | Descrição | Tipo de Dado | Restrições | Observações |
 | --- | --- | --- | --- | --- |
-| `idOrgao` | Código identificador do órgão | INTEGER | Chave primária, único e não nulo | Extraído da URI em `orgaos.json` |
-| `sigla` | Sigla do órgão legislativo | TEXT | Pode ser nulo | Exemplo: `PLEN` |
-| `nome` | Nome completo do órgão | TEXT | Pode ser nulo | Identificação institucional |
-| `codTipoOrgao` | Código do tipo de órgão | INTEGER | Conforme valores da fonte | Classificação institucional |
-| `tipoOrgao` | Descrição do tipo de órgão | TEXT | Pode ser nulo | Indica a categoria institucional |
-
-**Observações:**
-
-- Os órgãos permitem distinguir os eventos do Plenário e das comissões.
-- Deve ser avaliada a dependência funcional entre `codTipoOrgao` e `tipoOrgao` durante a normalização.
+| `idOrgao` | Código identificador do órgão | `INTEGER` | Chave primária, NOT NULL | Extraído da URI em `orgaos.json` |
+| `sigla` | Sigla do órgão legislativo | `VARCHAR(50)` | NULL | Exemplo: `PLEN` |
+| `nome` | Nome completo do órgão | `TEXT` | NOT NULL | Identificação institucional |
+| `codTipoOrgao` | Código do tipo de órgão | `INTEGER` | NOT NULL | Classificação institucional |
+| `tipoOrgao` | Descrição do tipo de órgão | `VARCHAR(100)` | NOT NULL | Indica a categoria institucional |
 
 ### 1.7. Evento
 
@@ -112,55 +91,37 @@
 
 | Atributo | Descrição | Tipo de Dado | Restrições | Observações |
 | --- | --- | --- | --- | --- |
-| `idEvento` | Código identificador do evento | INTEGER | Chave primária, único e não nulo | Obtido do campo `id` em `eventos-YYYY.json` |
-| `descricao` | Descrição ou assunto do evento | TEXT | Pode ser nulo | Informa o conteúdo do evento |
-| `descricaoTipo` | Tipo do evento legislativo | TEXT | Conforme valores da fonte | Exemplo: sessão deliberativa ou reunião |
-| `situacao` | Situação do evento | TEXT | Conforme valores da fonte | Exemplo: encerrado ou cancelado |
-| `dataHoraInicio` | Data e hora de início do evento | TIMESTAMP | Conforme disponibilidade da fonte | Utilizada na análise de assiduidade |
-| `dataHoraFim` | Data e hora de encerramento do evento | TIMESTAMP | Pode ser nula | Deve ser igual ou posterior à data inicial quando ambas estiverem preenchidas |
-
-**Observações:**
-
-- O identificador correto da entidade é `idEvento`, e não `idOrgao`, corrigindo a inconsistência identificada no DER.
-- A associação com os órgãos legislativos ocorre por meio de `Evento_Orgao`.
-- Eventos cancelados ou apenas previstos não devem ser automaticamente incluídos no cálculo de assiduidade.
-- A presença em eventos não equivale necessariamente à participação em votações nominais.
+| `idEvento` | Código identificador do evento | `INTEGER` | Chave primária, NOT NULL | Obtido do campo `id` em `eventos-YYYY.json`. Corrige a identificação incorreta por `idOrgao` no DER anterior |
+| `descricao` | Descrição ou assunto do evento | `TEXT` | NOT NULL | Informa o conteúdo do evento |
+| `descricaoTipo` | Tipo do evento legislativo | `VARCHAR(100)` | NOT NULL | Exemplo: sessão deliberativa ou reunião |
+| `situacao` | Situação do evento | `VARCHAR(50)` | NOT NULL | Exemplo: encerrado ou cancelado. Utilizado para selecionar eventos realizados |
+| `dataHoraInicio` | Data e hora de início do evento | `TIMESTAMP` | NOT NULL | Utilizada na análise de assiduidade |
+| `dataHoraFim` | Data e hora de encerramento do evento | `TIMESTAMP` | NULL, CHECK igual ou posterior a `dataHoraInicio` | Horário final informado pela fonte |
 
 ### 1.8. Teto_CEAP
+
+**Classificação:** Tabela auxiliar.
 
 **Chave primária composta:** (`siglaUF`, `vigenciaInicio`)
 
 | Atributo | Descrição | Tipo de Dado | Restrições | Observações |
 | --- | --- | --- | --- | --- |
-| `siglaUF` | Sigla da unidade federativa | CHAR(2) | Parte da chave primária, não nulo | Identifica a unidade federativa |
-| `vigenciaInicio` | Data de início da vigência do teto | DATE | Parte da chave primária, não nula | Permite identificar reajustes |
-| `valorMensal` | Valor mensal do teto parlamentar | NUMERIC(15,2) | Não nulo, maior que zero | Expresso em reais |
-| `origemValor` | Origem do valor do teto | TEXT | Conforme valores da fonte | Diferencia valores publicados de valores derivados pelo grupo |
-
-**Observações:**
-
-- Tabela auxiliar utilizada na análise dos limites da Cota Parlamentar.
-- Não possui relacionamento direto por chave estrangeira com `Despesa`.
-- A associação é realizada por meio da UF do mandato e da vigência do teto.
-- O término da vigência pode ser derivado do início da próxima vigência da mesma UF.
-- O identificador é composto por `siglaUF` e `vigenciaInicio`, permitindo armazenar o histórico de reajustes.
+| `siglaUF` | Sigla da unidade federativa | `VARCHAR(2)` | Parte da chave primária, NOT NULL, CHECK de 2 caracteres | Identifica a unidade federativa |
+| `vigenciaInicio` | Data de início da vigência do teto | `DATE` | Parte da chave primária, NOT NULL | Permite identificar reajustes. O término da vigência pode ser derivado da próxima vigência da mesma UF |
+| `valorMensal` | Valor mensal do teto parlamentar | `NUMERIC(10,2)` | NOT NULL, CHECK maior que zero | Expresso em reais |
+| `origemValor` | Origem do valor do teto | `VARCHAR(100)` | NOT NULL | Diferencia valores publicados de valores derivados pelo grupo |
 
 ### 1.9. Periodo_Recesso
+
+**Classificação:** Tabela auxiliar.
 
 **Chave primária:** `dataInicio`
 
 | Atributo | Descrição | Tipo de Dado | Restrições | Observações |
 | --- | --- | --- | --- | --- |
-| `dataInicio` | Data inicial do recesso | DATE | Chave primária, única e não nula | Primeiro dia do intervalo |
-| `dataFim` | Data final do recesso | DATE | Não nula; maior ou igual à data inicial | Último dia do intervalo, inclusive |
-| `ano` | Ano de referência do recesso | INTEGER | Não nulo | O período pode terminar no ano seguinte |
-
-**Observações:**
-
-- Tabela auxiliar utilizada para identificar despesas emitidas durante períodos de recesso legislativo.
-- Não possui relacionamento direto por chave estrangeira com `Despesa`.
-- A associação é realizada comparando `dataEmissao` com o intervalo do recesso.
-- Despesas sem data de emissão não devem ser classificadas automaticamente como realizadas durante ou fora do recesso.
+| `dataInicio` | Data inicial do recesso | `DATE` | Chave primária, NOT NULL | Primeiro dia do intervalo, inclusive |
+| `dataFim` | Data final do recesso | `DATE` | NOT NULL, CHECK maior ou igual a `dataInicio` | Último dia do intervalo, inclusive |
+| `ano` | Ano de referência do recesso | `INTEGER` | NOT NULL | O período pode terminar no ano seguinte |
 
 ---
 
@@ -176,18 +137,10 @@
 
 | Atributo | Descrição | Tipo de Dado | Restrições | Observações |
 | --- | --- | --- | --- | --- |
-| `idDeputado` | Identificador do deputado proprietário | INTEGER | Parte da chave primária e chave estrangeira, não nulo | Referencia `Deputado(idDeputado)` |
-| `dataInicio` | Data e hora inicial do mandato | TIMESTAMP | Parte da chave primária, não nulo | Discriminador da entidade fraca |
-| `dataFim` | Data e hora final do mandato | TIMESTAMP | Pode ser nula; posterior à data inicial quando preenchida | Ausência indica término ainda não conhecido |
-| `siglaUF` | Unidade federativa representada | CHAR(2) | Conforme valores da fonte | Utilizada na identificação do teto CEAP |
-
-**Observações:**
-
-- Os registros são obtidos de `deputadosHistorico.json`.
-- O atributo `dataInicio` identifica um mandato dentro do conjunto de mandatos do mesmo deputado.
-- Cada entrada abre um período de exercício e a saída correspondente encerra esse período.
-- Saídas consecutivas sem nova entrada não devem gerar novos mandatos.
-- Devem ser considerados os registros pertinentes à 57ª legislatura.
+| `idDeputado` | Identificador do deputado proprietário | `INTEGER` | Parte da chave primária, chave estrangeira, NOT NULL, ON DELETE CASCADE, ON UPDATE CASCADE | Referencia `Deputado(idDeputado)` |
+| `dataInicio` | Data e hora inicial do mandato | `TIMESTAMP` | Parte da chave primária, NOT NULL | Discriminador da entidade fraca. Obtido do registro de entrada em `deputadosHistorico.json` |
+| `dataFim` | Data e hora final do mandato | `TIMESTAMP` | NULL, CHECK maior ou igual a `dataInicio` | Obtido do registro de saída correspondente. Ausência indica término ainda não conhecido |
+| `siglaUF` | Unidade federativa representada | `VARCHAR(2)` | NOT NULL, CHECK de 2 caracteres | Utilizada na identificação do teto CEAP |
 
 ### 2.2. Filiacao_Partidaria
 
@@ -199,21 +152,11 @@
 
 | Atributo | Descrição | Tipo de Dado | Restrições | Observações |
 | --- | --- | --- | --- | --- |
-| `idDeputado` | Identificador do deputado proprietário | INTEGER | Parte da chave primária e chave estrangeira, não nulo | Referencia `Deputado(idDeputado)` |
-| `dataInicio` | Data e hora de início da filiação | TIMESTAMP | Parte da chave primária, não nulo | Discriminador da entidade fraca |
-| `dataFim` | Data e hora de encerramento da filiação | TIMESTAMP | Pode ser nula; posterior à data inicial quando preenchida | Derivada do início da próxima filiação |
-| `siglaPartidoEpoca` | Sigla do partido no período | TEXT | Conforme valores da fonte | Preserva a identificação histórica |
-| `idPartido` | Identificador do partido relacionado | INTEGER | Chave estrangeira, não nulo | Referencia `Partido(idPartido)` |
-
-**Observações:**
-
-- Os registros são obtidos de `deputadosHistorico.json`.
-- Cada alteração de partido gera um novo período de filiação.
-- O atributo `dataFim` pode ser calculado durante a importação a partir do início da próxima filiação.
-- A ausência de `dataFim` indica que não existe alteração posterior conhecida.
-- Os períodos de filiação de um mesmo deputado não devem apresentar sobreposição indevida.
-- A sigla histórica deve ser preservada para permitir a identificação do partido na época da despesa.
-- Os intervalos são considerados no formato `[dataInicio, dataFim)`.
+| `idDeputado` | Identificador do deputado proprietário | `INTEGER` | Parte da chave primária, chave estrangeira, NOT NULL, ON DELETE CASCADE, ON UPDATE CASCADE | Referencia `Deputado(idDeputado)` |
+| `dataInicio` | Data e hora de início da filiação | `TIMESTAMP` | Parte da chave primária, NOT NULL | Discriminador da entidade fraca. Obtido de `deputadosHistorico.json` |
+| `dataFim` | Data e hora de encerramento da filiação | `TIMESTAMP` | NULL, CHECK maior que `dataInicio` | Derivada do início da próxima filiação. Considera o fim do intervalo exclusivo |
+| `siglaPartidoEpoca` | Sigla do partido no período | `VARCHAR(20)` | NOT NULL | Preserva a identificação histórica do partido na época da despesa |
+| `idPartido` | Identificador do partido relacionado | `INTEGER` | Chave estrangeira, NOT NULL, ON DELETE RESTRICT, ON UPDATE CASCADE | Referencia `Partido(idPartido)` |
 
 ---
 
@@ -227,16 +170,8 @@
 
 | Atributo | Descrição | Tipo de Dado | Restrições | Observações |
 | --- | --- | --- | --- | --- |
-| `idEvento` | Identificador do evento | INTEGER | Parte da chave primária e chave estrangeira, não nulo | Referencia `Evento(idEvento)` |
-| `idDeputado` | Identificador do deputado presente | INTEGER | Parte da chave primária e chave estrangeira, não nulo | Referencia `Deputado(idDeputado)` |
-
-**Observações:**
-
-- Os registros são obtidos de `eventosPresencaDeputados-YYYY.json`.
-- A existência do registro indica presença registrada no evento.
-- A combinação de evento e deputado não pode ser repetida.
-- A ausência de um registro não comprova automaticamente a ausência do deputado, pois é necessário considerar a cobertura dos dados.
-- Os registros representam presença em eventos legislativos, não participação em votações nominais.
+| `idEvento` | Identificador do evento | `INTEGER` | Parte da chave primária, chave estrangeira, NOT NULL, ON DELETE CASCADE, ON UPDATE CASCADE | Referencia `Evento(idEvento)` |
+| `idDeputado` | Identificador do deputado presente | `INTEGER` | Parte da chave primária, chave estrangeira, NOT NULL, ON DELETE CASCADE, ON UPDATE CASCADE | Referencia `Deputado(idDeputado)`. Registra presença em eventos, não participação em votações nominais |
 
 ### 3.2. Membro_Orgao
 
@@ -246,19 +181,11 @@
 
 | Atributo | Descrição | Tipo de Dado | Restrições | Observações |
 | --- | --- | --- | --- | --- |
-| `idOrgao` | Identificador do órgão | INTEGER | Parte da chave primária e chave estrangeira, não nulo | Referencia `Orgao(idOrgao)` |
-| `idDeputado` | Identificador do deputado | INTEGER | Parte da chave primária e chave estrangeira, não nulo | Referencia `Deputado(idDeputado)` |
-| `cargo` | Cargo ocupado pelo deputado | TEXT | Parte da chave primária, não nulo | Exemplo: titular, suplente ou presidente |
-| `dataInicio` | Data de início da participação no órgão | DATE | Parte da chave primária, não nula | Identifica o começo do vínculo |
-| `dataFim` | Data de término da participação | DATE | Pode ser nula; igual ou posterior à data inicial | Ausência indica término não informado |
-
-**Observações:**
-
-- Os registros são obtidos de `orgaosDeputados-L57.json`.
-- Um deputado pode ocupar diferentes cargos em um mesmo órgão.
-- A chave composta permite identificar os diferentes períodos e cargos.
-- O vínculo com uma comissão não comprova automaticamente a obrigatoriedade de presença em todos os seus eventos.
-- Para calcular a assiduidade, devem ser considerados os critérios de elegibilidade definidos pelo grupo.
+| `idOrgao` | Identificador do órgão | `INTEGER` | Parte da chave primária, chave estrangeira, NOT NULL, ON DELETE CASCADE, ON UPDATE CASCADE | Referencia `Orgao(idOrgao)` |
+| `idDeputado` | Identificador do deputado | `INTEGER` | Parte da chave primária, chave estrangeira, NOT NULL, ON DELETE CASCADE, ON UPDATE CASCADE | Referencia `Deputado(idDeputado)` |
+| `cargo` | Cargo ocupado pelo deputado | `VARCHAR(100)` | Parte da chave primária, NOT NULL | Exemplo: titular, suplente ou presidente |
+| `dataInicio` | Data de início da participação no órgão | `DATE` | Parte da chave primária, NOT NULL | Identifica o começo do vínculo |
+| `dataFim` | Data de término da participação | `DATE` | NULL | Ausência indica término não informado. A ordem cronológica deve ser validada durante a carga |
 
 ### 3.3. Evento_Orgao
 
@@ -268,16 +195,8 @@
 
 | Atributo | Descrição | Tipo de Dado | Restrições | Observações |
 | --- | --- | --- | --- | --- |
-| `idEvento` | Identificador do evento | INTEGER | Parte da chave primária e chave estrangeira, não nulo | Referencia `Evento(idEvento)` |
-| `idOrgao` | Identificador do órgão promotor | INTEGER | Parte da chave primária e chave estrangeira, não nulo | Referencia `Orgao(idOrgao)` |
-
-**Observações:**
-
-- Os registros são obtidos de `eventosOrgaos-YYYY.json`.
-- Um evento pode estar associado a mais de um órgão.
-- Todo evento deve possuir pelo menos um órgão associado.
-- Um órgão pode não possuir eventos registrados.
-- A participação total de Evento deve ser validada durante a carga dos dados.
+| `idEvento` | Identificador do evento | `INTEGER` | Parte da chave primária, chave estrangeira, NOT NULL, ON DELETE CASCADE, ON UPDATE CASCADE | Referencia `Evento(idEvento)` |
+| `idOrgao` | Identificador do órgão promotor | `INTEGER` | Parte da chave primária, chave estrangeira, NOT NULL, ON DELETE CASCADE, ON UPDATE CASCADE | Referencia `Orgao(idOrgao)` |
 
 ### 3.4. Autoria
 
@@ -287,17 +206,10 @@
 
 | Atributo | Descrição | Tipo de Dado | Restrições | Observações |
 | --- | --- | --- | --- | --- |
-| `idProposicao` | Identificador da proposição | INTEGER | Parte da chave primária e chave estrangeira, não nulo | Referencia `Proposicao(idProposicao)` |
-| `ordemAssinatura` | Ordem de assinatura do autor | INTEGER | Parte da chave primária, positivo e não nulo | Diferencia os registros de autoria |
-| `idDeputado` | Identificador do deputado autor | INTEGER | Chave estrangeira, não nulo | Referencia `Deputado(idDeputado)` |
-| `proponente` | Indica se o autor é proponente | BOOLEAN | Verdadeiro ou falso quando informado; pode ser nulo | Obtido da normalização de `0` e `1` |
-
-**Observações:**
-
-- Os registros são obtidos de `proposicoesAutores-YYYY.json`.
-- O atributo `idDeputado` não compõe a chave primária, pois um mesmo deputado pode aparecer mais de uma vez na mesma proposição.
-- Apenas autorias de deputados identificados são consideradas.
-- Para contabilizar projetos por deputado, cada proposição deve ser considerada uma única vez.
+| `idProposicao` | Identificador da proposição | `INTEGER` | Parte da chave primária, chave estrangeira, NOT NULL, ON DELETE CASCADE, ON UPDATE CASCADE | Referencia `Proposicao(idProposicao)` |
+| `ordemAssinatura` | Ordem de assinatura do autor | `INTEGER` | Parte da chave primária, NOT NULL, CHECK maior que zero | Diferencia os registros de autoria |
+| `idDeputado` | Identificador do deputado autor | `INTEGER` | Chave estrangeira, NOT NULL, ON DELETE CASCADE, ON UPDATE CASCADE | Referencia `Deputado(idDeputado)`. Não compõe a chave primária, pois pode se repetir na mesma proposição |
+| `proponente` | Indica se o autor é proponente | `BOOLEAN` | NOT NULL, DEFAULT FALSE | Obtido da normalização de `0` e `1` |
 
 ---
 
@@ -340,7 +252,7 @@
 | `Exerce` | Deputado exerce mandatos em períodos determinados | Todo mandato pertence a um deputado | Relacionamento identificador |
 | `Possui` | Deputado possui histórico de filiação partidária | Toda filiação pertence a um deputado | Relacionamento identificador |
 | `Refere-se` | Filiação está vinculada a determinado partido | Toda filiação válida deve possuir partido | Permite recuperar o partido histórico |
-| `Presenca_Evento` | Associa deputados aos eventos em que estiveram presentes | Não permite duplicação do par evento/deputado | Utilizado no cálculo de assiduidade |
+| `Presenca_Evento` | Associa deputados aos eventos em que estiveram presentes | Não permite duplicação do par evento/deputado | Utilizado no cálculo de assiduidade, não de participação em votações |
 | `Membro_Orgao` | Associa deputados aos órgãos legislativos | Identificação considera órgão, deputado, cargo e data inicial | Permite vínculos em diferentes períodos |
 | `Evento_Orgao` | Associa eventos aos órgãos promotores | Todo evento deve possuir pelo menos um órgão | Um evento pode possuir múltiplos órgãos |
 | `Autoria` | Associa deputados às proposições de sua autoria | Identificação considera proposição e ordem de assinatura | Um deputado pode possuir múltiplas assinaturas na mesma proposição |
@@ -354,11 +266,23 @@
 | `Despesa` | `Periodo_Recesso` | Data de emissão dentro do intervalo de recesso | Identificar despesas emitidas durante o recesso |
 | `Despesa` | `Filiacao_Partidaria` | Filiação partidária vigente na data da despesa | Identificar o partido do parlamentar na época |
 
-**Observações:**
+### 4.5. Integridade referencial
 
-- As associações temporais são realizadas por meio de consultas, sem chaves estrangeiras diretas.
-- `Teto_CEAP` e `Periodo_Recesso` são tabelas auxiliares.
-- O mês e o ano de competência não devem substituir automaticamente uma data de emissão desconhecida.
+| Tabela | Chave estrangeira | Tabela referenciada | ON DELETE | ON UPDATE |
+| --- | --- | --- | --- | --- |
+| `Despesa` | `idDeputado` | `Deputado(idDeputado)` | SET NULL | CASCADE |
+| `Despesa` | `cnpjCPF` | `Fornecedor(cnpjCPF)` | SET NULL | CASCADE |
+| `Mandato` | `idDeputado` | `Deputado(idDeputado)` | CASCADE | CASCADE |
+| `Filiacao_Partidaria` | `idDeputado` | `Deputado(idDeputado)` | CASCADE | CASCADE |
+| `Filiacao_Partidaria` | `idPartido` | `Partido(idPartido)` | RESTRICT | CASCADE |
+| `Presenca_Evento` | `idEvento` | `Evento(idEvento)` | CASCADE | CASCADE |
+| `Presenca_Evento` | `idDeputado` | `Deputado(idDeputado)` | CASCADE | CASCADE |
+| `Membro_Orgao` | `idOrgao` | `Orgao(idOrgao)` | CASCADE | CASCADE |
+| `Membro_Orgao` | `idDeputado` | `Deputado(idDeputado)` | CASCADE | CASCADE |
+| `Evento_Orgao` | `idEvento` | `Evento(idEvento)` | CASCADE | CASCADE |
+| `Evento_Orgao` | `idOrgao` | `Orgao(idOrgao)` | CASCADE | CASCADE |
+| `Autoria` | `idProposicao` | `Proposicao(idProposicao)` | CASCADE | CASCADE |
+| `Autoria` | `idDeputado` | `Deputado(idDeputado)` | CASCADE | CASCADE |
 
 ---
 
@@ -366,24 +290,14 @@
 
 | Atributo | Descrição | Tipo de Dado | Restrições | Observações |
 | --- | --- | --- | --- | --- |
-| `totalGasto` | Total de gastos de um deputado em determinado período | NUMERIC | Calculado por soma | Soma de `Despesa.valorLiquido` |
-| `percentualCotaUtilizada` | Percentual do teto CEAP consumido | NUMERIC | Teto aplicável maior que zero | `(totalGastoMensal / tetoMensalAplicavel) * 100` |
-| `quantidadePresencas` | Quantidade de eventos distintos com presença registrada | BIGINT | Valor não negativo | Calculado utilizando `Presenca_Evento` |
-| `quantidadeEventosElegiveis` | Quantidade de eventos considerados para presença esperada | BIGINT | Valor não negativo | Considera mandato, vínculo com órgãos e eventos realizados |
-| `indicePresenca` | Percentual de presença do deputado | NUMERIC | Indefinido quando não houver eventos elegíveis | `(quantidadePresencas / quantidadeEventosElegiveis) * 100` |
-| `emRecesso` | Indica se a despesa foi emitida durante recesso legislativo | BOOLEAN | Pode ser indeterminado | Comparação com `Periodo_Recesso` |
-| `quantidadePLsConvertidos` | Quantidade de projetos de lei transformados em norma jurídica | BIGINT | Valor não negativo | Contagem distinta de PLs com `idSituacao = 1140` |
-| `custoMedioPorPL` | Custo médio em cota parlamentar por projeto de lei convertido | NUMERIC | Indefinido quando não houver PL convertido | `totalGasto / quantidadePLsConvertidos` |
-
-**Observações:**
-
-- Os atributos derivados são calculados por meio de consultas e não precisam ser armazenados nas tabelas.
-- Os gastos são calculados utilizando o valor líquido publicado pela fonte.
-- A presença deve ser contabilizada considerando eventos distintos.
-- A ausência de eventos elegíveis torna o índice de presença indefinido.
-- A ausência de projetos convertidos torna o custo médio indefinido.
-- O percentual superior a 90% do teto representa um critério analítico, não uma comprovação de irregularidade.
-- O custo médio por projeto convertido representa uma razão descritiva, não o custo causal da produção de uma lei.
+| `totalGasto` | Total de gastos de um deputado em determinado período | `NUMERIC` | Calculado por soma | Soma de `Despesa.valorLiquido` |
+| `percentualCotaUtilizada` | Percentual do teto CEAP consumido | `NUMERIC` | Teto aplicável maior que zero | `(totalGastoMensal / tetoMensalAplicavel) * 100` |
+| `quantidadePresencas` | Quantidade de eventos distintos com presença registrada | `BIGINT` | Valor não negativo | Calculado utilizando `Presenca_Evento` |
+| `quantidadeEventosElegiveis` | Quantidade de eventos considerados para presença esperada | `BIGINT` | Valor não negativo | Considera mandato, vínculo com órgãos e eventos realizados |
+| `indicePresenca` | Percentual de presença do deputado | `NUMERIC` | Indefinido quando não houver eventos elegíveis | `(quantidadePresencas::NUMERIC / quantidadeEventosElegiveis) * 100` |
+| `emRecesso` | Indica se a despesa foi emitida durante recesso legislativo | `BOOLEAN` | Pode ser indeterminado quando não houver data de emissão | Comparação com `Periodo_Recesso` |
+| `quantidadePLsConvertidos` | Quantidade de projetos de lei transformados em norma jurídica | `BIGINT` | Valor não negativo | Contagem distinta de proposições com `siglaTipo = 'PL'` e `idSituacao = 1140` |
+| `custoMedioPorPL` | Custo médio em cota parlamentar por projeto de lei convertido | `NUMERIC` | Indefinido quando não houver PL convertido | `totalGasto / quantidadePLsConvertidos` |
 
 ---
 
@@ -400,6 +314,9 @@ As tabelas de apoio permitirão:
 - Identificar registros duplicados.
 - Validar as chaves estrangeiras.
 - Registrar inconsistências e registros rejeitados.
+- Tratar referências a deputados, órgãos, eventos e proposições inexistentes.
+- Excluir da tabela `Autoria` os registros referentes a autores institucionais.
+- Preservar os valores negativos presentes nas despesas.
 
 ### 6.1. Ordem de importação
 
@@ -421,23 +338,61 @@ As tabelas de apoio permitirão:
 | 14 | `Evento_Orgao` | Evento e Orgao |
 | 15 | `Autoria` | Proposicao e Deputado |
 
-As tabelas de apoio não fazem parte das 15 entidades do modelo conceitual.
-
 ---
 
 ## 7. Restrições Gerais
 
-- Todos os componentes das chaves primárias devem ser obrigatórios.
-- As chaves estrangeiras devem referenciar registros existentes.
+- Todos os componentes das chaves primárias devem ser obrigatórios e garantir a identificação única dos registros.
+- As chaves estrangeiras devem referenciar registros existentes nas tabelas relacionadas.
 - As referências opcionais de `Despesa` admitem valores nulos.
-- CPF e CNPJ devem ser armazenados como texto, sem pontuação e preservando zeros iniciais.
+- CPF e CNPJ devem ser armazenados sem pontuação, preservando os zeros iniciais.
 - CPF deve possuir exatamente 11 dígitos quando informado.
 - CNPJ deve possuir exatamente 14 dígitos.
+- O CPF de `Deputado` possui restrição `UNIQUE`, permitindo múltiplos valores nulos.
 - Valores monetários devem ser armazenados com precisão decimal.
-- Valores ausentes devem ser representados por `NULL`, e não automaticamente por zero.
-- As datas finais devem respeitar as datas iniciais dos períodos correspondentes.
-- As associações temporais devem considerar a vigência das informações.
+- Valores negativos em `valorLiquido` devem ser preservados.
+- O atributo `valorGlosa` possui valor padrão igual a `0.00`.
+- O atributo `parcela` possui valor padrão igual a `0`.
+- O atributo `proponente` possui valor padrão igual a `FALSE`.
+- Os valores padrão são aplicados quando o atributo é omitido na inserção, não substituindo automaticamente valores nulos informados.
+- O atributo `mes` deve possuir valores entre 1 e 12.
+- As siglas das unidades federativas em `Mandato` e `Teto_CEAP` devem possuir exatamente 2 caracteres.
+- O atributo `valorMensal` deve ser maior que zero.
+- A ordem de assinatura em `Autoria` deve ser maior que zero.
+- A data final de `Evento`, `Mandato` e `Periodo_Recesso` deve ser igual ou posterior à data inicial correspondente, conforme as restrições do esquema.
+- A data final de `Filiacao_Partidaria` deve ser posterior à data inicial, quando informada.
+- A ordem cronológica de `Membro_Orgao` deve ser validada durante a importação.
+- Os períodos de filiação partidária de um mesmo deputado não devem apresentar sobreposição indevida, devendo ser validados durante a importação.
+- As associações de `Despesa` com `Mandato`, `Filiacao_Partidaria`, `Teto_CEAP` e `Periodo_Recesso` são realizadas por consultas, sem chaves estrangeiras diretas para essas ligações.
 - A participação total de `Fornecedor` em `Recebe` e de `Evento` em `Evento_Orgao` deve ser validada durante a importação.
+- Os atributos derivados são calculados por meio de consultas e não precisam ser armazenados como colunas das tabelas.
+
+### 7.1. Ações de integridade referencial
+
+| Ação | Descrição |
+| --- | --- |
+| `ON DELETE SET NULL` | Define a chave estrangeira como nula quando o registro referenciado é excluído |
+| `ON DELETE CASCADE` | Exclui os registros dependentes quando o registro referenciado é excluído |
+| `ON DELETE RESTRICT` | Impede a exclusão de um registro enquanto existirem registros que o referenciam |
+| `ON UPDATE CASCADE` | Atualiza as chaves estrangeiras quando o identificador referenciado é alterado |
+
+### 7.2. Restrições CHECK implementadas
+
+| Tabela | Restrição | Expressão SQL |
+| --- | --- | --- |
+| `Deputado` | `chk_deputado_cpf_length` | `cpf IS NULL OR char_length(cpf) = 11` |
+| `Deputado` | `chk_deputado_cpf_digitos` | `cpf IS NULL OR cpf ~ '^[0-9]+$'` |
+| `Fornecedor` | `chk_fornecedor_doc_length` | `char_length(cnpjCPF) IN (11, 14)` |
+| `Fornecedor` | `chk_fornecedor_doc_digitos` | `cnpjCPF ~ '^[0-9]+$'` |
+| `Evento` | `chk_evento_datas` | `dataHoraFim IS NULL OR dataHoraFim >= dataHoraInicio` |
+| `Teto_CEAP` | `chk_teto_uf_length` | `char_length(siglaUF) = 2` |
+| `Teto_CEAP` | `chk_teto_valor` | `valorMensal > 0` |
+| `Periodo_Recesso` | `chk_recesso_datas` | `dataFim >= dataInicio` |
+| `Despesa` | `chk_despesa_mes` | `mes BETWEEN 1 AND 12` |
+| `Mandato` | `chk_mandato_uf_length` | `char_length(siglaUF) = 2` |
+| `Mandato` | `chk_mandato_datas` | `dataFim IS NULL OR dataFim >= dataInicio` |
+| `Filiacao_Partidaria` | `chk_filiacao_datas` | `dataFim IS NULL OR dataFim > dataInicio` |
+| `Autoria` | `chk_autoria_ordem` | `ordemAssinatura > 0` |
 
 ---
 
@@ -445,20 +400,10 @@ As tabelas de apoio não fazem parte das 15 entidades do modelo conceitual.
 
 | Tabela | Dependência funcional a verificar | Possível solução |
 | --- | --- | --- |
-| `Proposicao` | `idSituacao → descricaoSituacao` | Criar `Situacao_Proposicao` |
-| `Despesa` | `numeroSubCota → descricao` | Criar `Subcota` |
-| `Orgao` | `codTipoOrgao → tipoOrgao` | Criar `Tipo_Orgao` |
+| `Proposicao` | `idSituacao → descricaoSituacao` | Criar a tabela `Situacao_Proposicao` |
+| `Despesa` | `numeroSubCota → descricao` | Criar a tabela `Subcota` |
+| `Orgao` | `codTipoOrgao → tipoOrgao` | Criar a tabela `Tipo_Orgao` |
 
 A criação das tabelas de referência deverá ocorrer caso as dependências funcionais sejam confirmadas nos dados reais, visando eliminar dependências transitivas e atender à terceira forma normal.
 
----
-
-## 9. Resumo do Modelo
-
-| Categoria | Quantidade | Entidades |
-| --- | --- | --- |
-| Entidades fortes | 9 | Deputado, Partido, Fornecedor, Despesa, Proposicao, Orgao, Evento, Teto_CEAP e Periodo_Recesso |
-| Entidades fracas | 2 | Mandato e Filiacao_Partidaria |
-| Entidades associativas | 4 | Presenca_Evento, Membro_Orgao, Evento_Orgao e Autoria |
-| **Total** | **15** | |
-
+O esquema SQL atual mantém as 15 tabelas originais, sem a implementação dessas possíveis tabelas de referência.
