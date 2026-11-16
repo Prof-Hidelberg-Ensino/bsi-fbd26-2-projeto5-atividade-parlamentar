@@ -404,6 +404,3 @@ As tabelas de apoio permitirão:
 | `Despesa` | `numeroSubCota → descricao` | Criar a tabela `Subcota` |
 | `Orgao` | `codTipoOrgao → tipoOrgao` | Criar a tabela `Tipo_Orgao` |
 
-A criação das tabelas de referência deverá ocorrer caso as dependências funcionais sejam confirmadas nos dados reais, visando eliminar dependências transitivas e atender à terceira forma normal.
-
-O esquema SQL atual mantém as 15 tabelas originais, sem a implementação dessas possíveis tabelas de referência.
