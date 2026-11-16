@@ -239,7 +239,7 @@ CREATE TABLE evento_orgao (
 );
 
 -- 4.4. Autoria
-CREATE TABLE autoría (
+CREATE TABLE autoria (
     idProposicao    INTEGER         NOT NULL,
     ordemAssinatura INTEGER         NOT NULL,
     idDeputado      INTEGER         NOT NULL,
