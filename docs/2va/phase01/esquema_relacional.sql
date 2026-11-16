@@ -71,7 +71,8 @@ CREATE TABLE deputado (
     cpf             VARCHAR(11)     NULL,
     CONSTRAINT pk_deputado PRIMARY KEY (idDeputado),
     CONSTRAINT unq_deputado_cpf UNIQUE (cpf),
-    CONSTRAINT chk_deputado_cpf_length CHECK (cpf IS NULL OR char_length(cpf) = 11)
+    CONSTRAINT chk_deputado_cpf_length CHECK (cpf IS NULL OR char_length(cpf) = 11),
+    CONSTRAINT chk_deputado_cpf_digitos CHECK (cpf IS NULL OR cpf ~ '^[0-9]+$')
 );
 
 -- 1.2. Partido
@@ -86,14 +87,15 @@ CREATE TABLE fornecedor (
     cnpjCPF         VARCHAR(14),
     nomeFornecedor  VARCHAR(255)    NULL,
     CONSTRAINT pk_fornecedor PRIMARY KEY (cnpjCPF),
-    CONSTRAINT chk_fornecedor_doc_length CHECK (char_length(cnpjCPF) IN (11, 14))
+    CONSTRAINT chk_fornecedor_doc_length CHECK (char_length(cnpjCPF) IN (11, 14)),
+    CONSTRAINT chk_fornecedor_doc_digitos CHECK (cnpjCPF ~ '^[0-9]+$')
 );
 
 -- 1.4. Orgao
 CREATE TABLE orgao (
     idOrgao         INTEGER,
     sigla           VARCHAR(50)     NULL,
-    nome            VARCHAR(255)    NOT NULL,
+    nome            TEXT            NOT NULL,
     codTipoOrgao    INTEGER         NOT NULL,
     tipoOrgao       VARCHAR(100)    NOT NULL,
     CONSTRAINT pk_orgao PRIMARY KEY (idOrgao)
@@ -122,7 +124,7 @@ CREATE TABLE proposicao (
     idSituacao          INTEGER         NULL,
     descricaoSituacao   VARCHAR(255)    NULL,
     dataUltimoStatus    TIMESTAMP       NULL,
-    CONSTRAINT pk_proposicao PRIMARY KEY (idProposicao),
+    CONSTRAINT pk_proposicao PRIMARY KEY (idProposicao)
 );
 
 -- 1.7. Teto_CEAP
@@ -132,6 +134,8 @@ CREATE TABLE Teto_CEAP (
     valorMensal     NUMERIC(10, 2)  NOT NULL,
     origemValor     VARCHAR(100)    NOT NULL,
     CONSTRAINT pk_teto_ceap PRIMARY KEY (siglaUF, vigenciaInicio),
+    CONSTRAINT chk_teto_uf_length CHECK (char_length(siglaUF) = 2),
+    CONSTRAINT chk_teto_valor CHECK (valorMensal > 0)
 );
 
 -- 1.8. Periodo_Recesso
@@ -166,6 +170,7 @@ CREATE TABLE Despesa (
         REFERENCES Deputado (idDeputado) ON DELETE SET NULL ON UPDATE CASCADE,
     CONSTRAINT fk_despesa_fornecedor FOREIGN KEY (cnpjCPF)
         REFERENCES Fornecedor (cnpjCPF) ON DELETE SET NULL ON UPDATE CASCADE,
+    CONSTRAINT chk_despesa_mes CHECK (mes BETWEEN 1 AND 12)
 );
 
 -- 3.1. Mandato
@@ -177,6 +182,8 @@ CREATE TABLE Mandato (
     CONSTRAINT pk_mandato PRIMARY KEY (idDeputado, dataInicio),
     CONSTRAINT fk_mandato_deputado FOREIGN KEY (idDeputado)
         REFERENCES Deputado (idDeputado) ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT chk_mandato_uf_length CHECK (char_length(siglaUF) = 2),
+    CONSTRAINT chk_mandato_datas CHECK (dataFim IS NULL OR dataFim >= dataInicio)
 );
 
 
@@ -192,6 +199,7 @@ CREATE TABLE Filiacao_Partidaria (
         REFERENCES Deputado (idDeputado) ON DELETE CASCADE ON UPDATE CASCADE,
     CONSTRAINT fk_filiacao_partido FOREIGN KEY (idPartido)
         REFERENCES Partido (idPartido) ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT chk_filiacao_datas CHECK (dataFim IS NULL OR dataFim > dataInicio)
 );
 
 -- 4.1. Presenca_Evento
@@ -216,7 +224,7 @@ CREATE TABLE Membro_Orgao (
     CONSTRAINT fk_membro_orgao FOREIGN KEY (idOrgao)
         REFERENCES Orgao (idOrgao) ON DELETE CASCADE ON UPDATE CASCADE,
     CONSTRAINT fk_membro_deputado FOREIGN KEY (idDeputado)
-        REFERENCES Deputado (idDeputado) ON DELETE CASCADE ON UPDATE CASCADE,
+        REFERENCES Deputado (idDeputado) ON DELETE CASCADE ON UPDATE CASCADE
 );
 
 -- 4.3. Evento_Orgao
@@ -241,5 +249,6 @@ CREATE TABLE Autoria (
         REFERENCES Proposicao (idProposicao) ON DELETE CASCADE ON UPDATE CASCADE,
     CONSTRAINT fk_autoria_deputado FOREIGN KEY (idDeputado)
         REFERENCES Deputado (idDeputado) ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT chk_autoria_ordem CHECK (ordemAssinatura > 0)
 );
 

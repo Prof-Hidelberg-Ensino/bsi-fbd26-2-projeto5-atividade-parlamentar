@@ -1,3 +1,6 @@
 .venv/
 __pycache__/
 *.pyc
+
+# Banco SQLite gerado pelo docs/2va/phase01/popular_banco.py
+*.db

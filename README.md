@@ -8,6 +8,52 @@ https://youtu.be/njVO2HobShY
 
 Projeto acadêmico da disciplina **Fundamentos de Banco de Dados (FBD)**, da **UAST/UFRPE**, com foco nos dados abertos da Câmara dos Deputados no período de **2023 a 2026**.
 
+## Como popular o banco
+
+Você só precisa do Git e do Python 3. Os dados já estão no repositório, então não precisa baixar nada da Câmara nem ter internet depois do clone.
+
+Comece clonando o repositório e entrando na pasta:
+
+```bash
+git clone https://github.com/Prof-Hidelberg-Ensino/bsi-fbd26-2-projeto5-atividade-parlamentar.git
+cd bsi-fbd26-2-projeto5-atividade-parlamentar
+```
+
+Os arquivos JSON ficam no Git LFS, que já vem com o Git para Windows. No Linux, se o clone trouxer só arquivos pequenos de texto no lugar dos JSON, instale o pacote `git-lfs` e rode `git lfs pull`.
+
+### SQLite (o padrão)
+
+```bash
+python docs/2va/phase01/popular_banco.py
+```
+
+Não precisa instalar mais nada. Em um ou dois minutos o banco fica pronto em `docs/2va/phase01/camara.db`, e dá para abri-lo em qualquer visualizador de SQLite, como o DB Browser for SQLite.
+
+### PostgreSQL
+
+Com um PostgreSQL rodando, instale o driver e rode o mesmo script com `--postgres`:
+
+```bash
+pip install psycopg2-binary
+python docs/2va/phase01/popular_banco.py --postgres
+```
+
+O script cria o banco `camara`, se ele ainda não existir, e o popula em uns três ou quatro minutos. A conexão usa as variáveis de ambiente do próprio PostgreSQL. Sem nada configurado, ela vai para `localhost:5432` com o usuário `postgres`. Para usar outra senha, porta ou nome de banco, defina antes, por exemplo no PowerShell:
+
+```powershell
+$env:PGPASSWORD = "sua_senha"
+$env:PGPORT = "5432"
+$env:PGDATABASE = "camara"
+```
+
+No Linux ou no macOS, o mesmo fica `export PGPASSWORD=sua_senha` e assim por diante.
+
+### O que o script faz
+
+Ele lê os JSON de `data/raw/` e `data/complementar/` e copia tudo para tabelas de apoio (`stg_*`). Depois cria as tabelas com o esquema de [`esquema_relacional.sql`](docs/2va/phase01/esquema_relacional.sql) e as preenche a partir delas, limpando os dados no caminho. No fim, mostra quantas linhas entraram em cada tabela e uma conferência do que ficou de fora e por quê. As tabelas de apoio continuam no banco, para quem quiser conferir a carga.
+
+Dá para rodar de novo quantas vezes quiser: cada execução recria o banco do zero. Se algo der errado no meio, o banco anterior continua como estava.
+
 ## Objetivo
 
 Estruturar uma base relacional para analisar a relação entre despesas da Cota para o Exercício da Atividade Parlamentar (CEAP) e a produção legislativa dos deputados. O subtema escolhido é **Auditoria da Cota Parlamentar vs. Produção dos Deputados**, com interesse em gastos, fornecedores, autoria de proposições e participação parlamentar.
