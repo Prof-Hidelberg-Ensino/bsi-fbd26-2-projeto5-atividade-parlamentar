@@ -47,21 +47,21 @@
 --     Deputado; registros institucionais não entram em Autoria.
 -- ============================================================================
 
-DROP TABLE IF EXISTS Autoria CASCADE;
-DROP TABLE IF EXISTS Evento_Orgao CASCADE;
-DROP TABLE IF EXISTS Membro_Orgao CASCADE;
-DROP TABLE IF EXISTS Presenca_Evento CASCADE;
-DROP TABLE IF EXISTS Filiacao_Partidaria CASCADE;
-DROP TABLE IF EXISTS Mandato CASCADE;
-DROP TABLE IF EXISTS Despesa CASCADE;
-DROP TABLE IF EXISTS Fornecedor CASCADE;
-DROP TABLE IF EXISTS Partido CASCADE;
-DROP TABLE IF EXISTS Deputado CASCADE;
-DROP TABLE IF EXISTS Proposicao CASCADE;
-DROP TABLE IF EXISTS Evento CASCADE;
-DROP TABLE IF EXISTS Orgao CASCADE;
-DROP TABLE IF EXISTS Periodo_Recesso CASCADE;
-DROP TABLE IF EXISTS Teto_CEAP CASCADE;
+DROP TABLE IF EXISTS autoria CASCADE;
+DROP TABLE IF EXISTS evento_Orgao CASCADE;
+DROP TABLE IF EXISTS membro_Orgao CASCADE;
+DROP TABLE IF EXISTS presenca_Evento CASCADE;
+DROP TABLE IF EXISTS filiacao_Partidaria CASCADE;
+DROP TABLE IF EXISTS mandato CASCADE;
+DROP TABLE IF EXISTS despesa CASCADE;
+DROP TABLE IF EXISTS fornecedor CASCADE;
+DROP TABLE IF EXISTS partido CASCADE;
+DROP TABLE IF EXISTS deputado CASCADE;
+DROP TABLE IF EXISTS proposicao CASCADE;
+DROP TABLE IF EXISTS evento CASCADE;
+DROP TABLE IF EXISTS orgao CASCADE;
+DROP TABLE IF EXISTS periodo_recesso CASCADE;
+DROP TABLE IF EXISTS teto_ceap CASCADE;
 
 -- 1.1. Deputado
 CREATE TABLE deputado (
@@ -128,7 +128,7 @@ CREATE TABLE proposicao (
 );
 
 -- 1.7. Teto_CEAP
-CREATE TABLE Teto_CEAP (
+CREATE TABLE teto_ceap (
     siglaUF         VARCHAR(2)      NOT NULL,
     vigenciaInicio  DATE            NOT NULL,
     valorMensal     NUMERIC(10, 2)  NOT NULL,
@@ -139,7 +139,7 @@ CREATE TABLE Teto_CEAP (
 );
 
 -- 1.8. Periodo_Recesso
-CREATE TABLE Periodo_Recesso (
+CREATE TABLE periodo_recesso (
     dataInicio      DATE            NOT NULL,
     dataFim         DATE            NOT NULL,
     ano             INTEGER         NOT NULL,
@@ -148,7 +148,7 @@ CREATE TABLE Periodo_Recesso (
 );
 
 -- 2.1. Despesa
-CREATE TABLE Despesa (
+CREATE TABLE despesa (
     idDespesa       BIGINT GENERATED ALWAYS AS IDENTITY,
     idDocumento     BIGINT          NULL,
     numeroDocumento VARCHAR(100)    NULL,
@@ -174,7 +174,7 @@ CREATE TABLE Despesa (
 );
 
 -- 3.1. Mandato
-CREATE TABLE Mandato (
+CREATE TABLE mandato (
     idDeputado      INTEGER         NOT NULL,
     dataInicio      TIMESTAMP       NOT NULL,
     dataFim         TIMESTAMP       NULL,
@@ -188,7 +188,7 @@ CREATE TABLE Mandato (
 
 
 -- 3.2. Filiacao_Partidaria
-CREATE TABLE Filiacao_Partidaria (
+CREATE TABLE filiacao_partidaria (
     idDeputado          INTEGER         NOT NULL,
     dataInicio          TIMESTAMP       NOT NULL,
     dataFim             TIMESTAMP       NULL,
@@ -203,7 +203,7 @@ CREATE TABLE Filiacao_Partidaria (
 );
 
 -- 4.1. Presenca_Evento
-CREATE TABLE Presenca_Evento (
+CREATE TABLE presenca_evento (
     idEvento        INTEGER         NOT NULL,
     idDeputado      INTEGER         NOT NULL,
     CONSTRAINT pk_presenca_evento PRIMARY KEY (idEvento, idDeputado),
@@ -214,7 +214,7 @@ CREATE TABLE Presenca_Evento (
 );
 
 -- 4.2. Membro_Orgao
-CREATE TABLE Membro_Orgao (
+CREATE TABLE membro_orgao (
     idOrgao         INTEGER         NOT NULL,
     idDeputado      INTEGER         NOT NULL,
     cargo           VARCHAR(100)    NOT NULL,
@@ -228,7 +228,7 @@ CREATE TABLE Membro_Orgao (
 );
 
 -- 4.3. Evento_Orgao
-CREATE TABLE Evento_Orgao (
+CREATE TABLE evento_orgao (
     idEvento        INTEGER         NOT NULL,
     idOrgao         INTEGER         NOT NULL,
     CONSTRAINT pk_evento_orgao PRIMARY KEY (idEvento, idOrgao),
@@ -239,7 +239,7 @@ CREATE TABLE Evento_Orgao (
 );
 
 -- 4.4. Autoria
-CREATE TABLE Autoria (
+CREATE TABLE autoría (
     idProposicao    INTEGER         NOT NULL,
     ordemAssinatura INTEGER         NOT NULL,
     idDeputado      INTEGER         NOT NULL,
