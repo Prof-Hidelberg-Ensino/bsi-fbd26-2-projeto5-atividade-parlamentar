@@ -48,10 +48,10 @@
 -- ============================================================================
 
 DROP TABLE IF EXISTS autoria CASCADE;
-DROP TABLE IF EXISTS evento_Orgao CASCADE;
-DROP TABLE IF EXISTS membro_Orgao CASCADE;
-DROP TABLE IF EXISTS presenca_Evento CASCADE;
-DROP TABLE IF EXISTS filiacao_Partidaria CASCADE;
+DROP TABLE IF EXISTS evento_orgao CASCADE;
+DROP TABLE IF EXISTS membro_orgao CASCADE;
+DROP TABLE IF EXISTS presenca_evento CASCADE;
+DROP TABLE IF EXISTS filiacao_partidaria CASCADE;
 DROP TABLE IF EXISTS mandato CASCADE;
 DROP TABLE IF EXISTS despesa CASCADE;
 DROP TABLE IF EXISTS fornecedor CASCADE;
@@ -65,11 +65,11 @@ DROP TABLE IF EXISTS teto_ceap CASCADE;
 
 -- 1.1. Deputado
 CREATE TABLE deputado (
-    idDeputado      INTEGER         NOT NULL,
+    id_deputado     INTEGER         NOT NULL,
     nome            VARCHAR(150)    NOT NULL,
-    nomeCivil       VARCHAR(255)    NULL,
+    nome_civil      VARCHAR(255)    NULL,
     cpf             VARCHAR(11)     NULL,
-    CONSTRAINT pk_deputado PRIMARY KEY (idDeputado),
+    CONSTRAINT pk_deputado PRIMARY KEY (id_deputado),
     CONSTRAINT unq_deputado_cpf UNIQUE (cpf),
     CONSTRAINT chk_deputado_cpf_length CHECK (cpf IS NULL OR char_length(cpf) = 11),
     CONSTRAINT chk_deputado_cpf_digitos CHECK (cpf IS NULL OR cpf ~ '^[0-9]+$')
@@ -77,178 +77,176 @@ CREATE TABLE deputado (
 
 -- 1.2. Partido
 CREATE TABLE partido (
-    idPartido       INTEGER         NOT NULL,
-    siglaPartido    VARCHAR(20)     NOT NULL,
-    CONSTRAINT pk_partido PRIMARY KEY (idPartido)
+    id_partido      INTEGER         NOT NULL,
+    sigla_partido   VARCHAR(20)     NOT NULL,
+    CONSTRAINT pk_partido PRIMARY KEY (id_partido)
 );
 
 -- 1.3. Fornecedor
 CREATE TABLE fornecedor (
-    cnpjCPF         VARCHAR(14),
-    nomeFornecedor  VARCHAR(255)    NULL,
-    CONSTRAINT pk_fornecedor PRIMARY KEY (cnpjCPF),
-    CONSTRAINT chk_fornecedor_doc_length CHECK (char_length(cnpjCPF) IN (11, 14)),
-    CONSTRAINT chk_fornecedor_doc_digitos CHECK (cnpjCPF ~ '^[0-9]+$')
+    cnpj_cpf        VARCHAR(14),
+    nome_fornecedor VARCHAR(255)    NULL,
+    CONSTRAINT pk_fornecedor PRIMARY KEY (cnpj_cpf),
+    CONSTRAINT chk_fornecedor_doc_length CHECK (char_length(cnpj_cpf) IN (11, 14)),
+    CONSTRAINT chk_fornecedor_doc_digitos CHECK (cnpj_cpf ~ '^[0-9]+$')
 );
 
 -- 1.4. Orgao
 CREATE TABLE orgao (
-    idOrgao         INTEGER,
+    id_orgao        INTEGER,
     sigla           VARCHAR(50)     NULL,
     nome            TEXT            NOT NULL,
-    codTipoOrgao    INTEGER         NOT NULL,
-    tipoOrgao       VARCHAR(100)    NOT NULL,
-    CONSTRAINT pk_orgao PRIMARY KEY (idOrgao)
+    cod_tipo_orgao  INTEGER         NOT NULL,
+    tipo_orgao      VARCHAR(100)    NOT NULL,
+    CONSTRAINT pk_orgao PRIMARY KEY (id_orgao)
 );
 
 -- 1.5. Evento
 CREATE TABLE evento (
-    idEvento        INTEGER         NOT NULL,
-    descricao       TEXT            NOT NULL,
-    descricaoTipo   VARCHAR(100)    NOT NULL,
-    situacao        VARCHAR(50)     NOT NULL,
-    dataHoraInicio  TIMESTAMP       NOT NULL,
-    dataHoraFim     TIMESTAMP       NULL,
-    CONSTRAINT pk_evento PRIMARY KEY (idEvento),
-    CONSTRAINT chk_evento_datas CHECK (dataHoraFim IS NULL OR dataHoraFim >= dataHoraInicio)
+    id_evento        INTEGER         NOT NULL,
+    descricao        TEXT            NOT NULL,
+    descricao_tipo   VARCHAR(100)    NOT NULL,
+    situacao         VARCHAR(50)     NOT NULL,
+    data_hora_inicio TIMESTAMP       NOT NULL,
+    data_hora_fim    TIMESTAMP       NULL,
+    CONSTRAINT pk_evento PRIMARY KEY (id_evento),
+    CONSTRAINT chk_evento_datas CHECK (data_hora_fim IS NULL OR data_hora_fim >= data_hora_inicio)
 );
 
 -- 1.6. Proposicao
 CREATE TABLE proposicao (
-    idProposicao        INTEGER         NOT NULL,
-    siglaTipo           VARCHAR(20)     NOT NULL,
-    numero              INTEGER         NOT NULL,
-    ano                 INTEGER         NOT NULL,
-    ementa              TEXT            NULL,
-    dataApresentacao    TIMESTAMP       NOT NULL,
-    idSituacao          INTEGER         NULL,
-    descricaoSituacao   VARCHAR(255)    NULL,
-    dataUltimoStatus    TIMESTAMP       NULL,
-    CONSTRAINT pk_proposicao PRIMARY KEY (idProposicao)
+    id_proposicao      INTEGER         NOT NULL,
+    sigla_tipo         VARCHAR(20)     NOT NULL,
+    numero             INTEGER         NOT NULL,
+    ano                INTEGER         NOT NULL,
+    ementa             TEXT            NULL,
+    data_apresentacao  TIMESTAMP       NOT NULL,
+    id_situacao        INTEGER         NULL,
+    descricao_situacao VARCHAR(255)    NULL,
+    data_ultimo_status TIMESTAMP       NULL,
+    CONSTRAINT pk_proposicao PRIMARY KEY (id_proposicao)
 );
 
 -- 1.7. Teto_CEAP
 CREATE TABLE teto_ceap (
-    siglaUF         VARCHAR(2)      NOT NULL,
-    vigenciaInicio  DATE            NOT NULL,
-    valorMensal     NUMERIC(10, 2)  NOT NULL,
-    origemValor     VARCHAR(100)    NOT NULL,
-    CONSTRAINT pk_teto_ceap PRIMARY KEY (siglaUF, vigenciaInicio),
-    CONSTRAINT chk_teto_uf_length CHECK (char_length(siglaUF) = 2),
-    CONSTRAINT chk_teto_valor CHECK (valorMensal > 0)
+    sigla_uf        VARCHAR(2)      NOT NULL,
+    vigencia_inicio DATE            NOT NULL,
+    valor_mensal    NUMERIC(10, 2)  NOT NULL,
+    origem_valor    VARCHAR(100)    NOT NULL,
+    CONSTRAINT pk_teto_ceap PRIMARY KEY (sigla_uf, vigencia_inicio),
+    CONSTRAINT chk_teto_uf_length CHECK (char_length(sigla_uf) = 2),
+    CONSTRAINT chk_teto_valor CHECK (valor_mensal > 0)
 );
 
 -- 1.8. Periodo_Recesso
 CREATE TABLE periodo_recesso (
-    dataInicio      DATE            NOT NULL,
-    dataFim         DATE            NOT NULL,
+    data_inicio     DATE            NOT NULL,
+    data_fim        DATE            NOT NULL,
     ano             INTEGER         NOT NULL,
-    CONSTRAINT pk_periodo_recesso PRIMARY KEY (dataInicio),
-    CONSTRAINT chk_recesso_datas CHECK (dataFim >= dataInicio)
+    CONSTRAINT pk_periodo_recesso PRIMARY KEY (data_inicio),
+    CONSTRAINT chk_recesso_datas CHECK (data_fim >= data_inicio)
 );
 
 -- 2.1. Despesa
 CREATE TABLE despesa (
-    idDespesa       BIGINT GENERATED ALWAYS AS IDENTITY,
-    idDocumento     BIGINT          NULL,
-    numeroDocumento VARCHAR(100)    NULL,
-    tipoDocumento   VARCHAR(20)     NULL,
-    dataEmissao     TIMESTAMP       NULL,
-    mes             INTEGER         NOT NULL,
-    ano             INTEGER         NOT NULL,
-    numeroSubCota   INTEGER         NOT NULL,
-    descricao       VARCHAR(255)    NOT NULL,
-    valorDocumento  NUMERIC(12, 2)  NOT NULL,
-    valorGlosa      NUMERIC(12, 2)  NOT NULL DEFAULT 0.00,
-    valorLiquido    NUMERIC(12, 2)  NOT NULL,
-    parcela         INTEGER         NOT NULL DEFAULT 0,
-    urlDocumento    TEXT            NULL,
-    idDeputado      INTEGER         NULL,
-    cnpjCPF         VARCHAR(14)     NULL,
-    CONSTRAINT pk_despesa PRIMARY KEY (idDespesa),
-    CONSTRAINT fk_despesa_deputado FOREIGN KEY (idDeputado)
-        REFERENCES Deputado (idDeputado) ON DELETE SET NULL ON UPDATE CASCADE,
-    CONSTRAINT fk_despesa_fornecedor FOREIGN KEY (cnpjCPF)
-        REFERENCES Fornecedor (cnpjCPF) ON DELETE SET NULL ON UPDATE CASCADE,
+    id_despesa       BIGINT GENERATED ALWAYS AS IDENTITY,
+    id_documento     BIGINT          NULL,
+    numero_documento VARCHAR(100)    NULL,
+    tipo_documento   VARCHAR(20)     NULL,
+    data_emissao     TIMESTAMP       NULL,
+    mes              INTEGER         NOT NULL,
+    ano              INTEGER         NOT NULL,
+    numero_sub_cota  INTEGER         NOT NULL,
+    descricao        VARCHAR(255)    NOT NULL,
+    valor_documento  NUMERIC(12, 2)  NOT NULL,
+    valor_glosa      NUMERIC(12, 2)  NOT NULL DEFAULT 0.00,
+    valor_liquido    NUMERIC(12, 2)  NOT NULL,
+    parcela          INTEGER         NOT NULL DEFAULT 0,
+    url_documento    TEXT            NULL,
+    id_deputado      INTEGER         NULL,
+    cnpj_cpf         VARCHAR(14)     NULL,
+    CONSTRAINT pk_despesa PRIMARY KEY (id_despesa),
+    CONSTRAINT fk_despesa_deputado FOREIGN KEY (id_deputado)
+        REFERENCES deputado (id_deputado) ON DELETE SET NULL ON UPDATE CASCADE,
+    CONSTRAINT fk_despesa_fornecedor FOREIGN KEY (cnpj_cpf)
+        REFERENCES fornecedor (cnpj_cpf) ON DELETE SET NULL ON UPDATE CASCADE,
     CONSTRAINT chk_despesa_mes CHECK (mes BETWEEN 1 AND 12)
 );
 
 -- 3.1. Mandato
 CREATE TABLE mandato (
-    idDeputado      INTEGER         NOT NULL,
-    dataInicio      TIMESTAMP       NOT NULL,
-    dataFim         TIMESTAMP       NULL,
-    siglaUF         VARCHAR(2)      NOT NULL,
-    CONSTRAINT pk_mandato PRIMARY KEY (idDeputado, dataInicio),
-    CONSTRAINT fk_mandato_deputado FOREIGN KEY (idDeputado)
-        REFERENCES Deputado (idDeputado) ON DELETE CASCADE ON UPDATE CASCADE,
-    CONSTRAINT chk_mandato_uf_length CHECK (char_length(siglaUF) = 2),
-    CONSTRAINT chk_mandato_datas CHECK (dataFim IS NULL OR dataFim >= dataInicio)
+    id_deputado     INTEGER         NOT NULL,
+    data_inicio     TIMESTAMP       NOT NULL,
+    data_fim        TIMESTAMP       NULL,
+    sigla_uf        VARCHAR(2)      NOT NULL,
+    CONSTRAINT pk_mandato PRIMARY KEY (id_deputado, data_inicio),
+    CONSTRAINT fk_mandato_deputado FOREIGN KEY (id_deputado)
+        REFERENCES deputado (id_deputado) ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT chk_mandato_uf_length CHECK (char_length(sigla_uf) = 2),
+    CONSTRAINT chk_mandato_datas CHECK (data_fim IS NULL OR data_fim >= data_inicio)
 );
-
 
 -- 3.2. Filiacao_Partidaria
 CREATE TABLE filiacao_partidaria (
-    idDeputado          INTEGER         NOT NULL,
-    dataInicio          TIMESTAMP       NOT NULL,
-    dataFim             TIMESTAMP       NULL,
-    siglaPartidoEpoca   VARCHAR(20)     NOT NULL,
-    idPartido           INTEGER         NOT NULL,
-    CONSTRAINT pk_filiacao_partidaria PRIMARY KEY (idDeputado, dataInicio),
-    CONSTRAINT fk_filiacao_deputado FOREIGN KEY (idDeputado)
-        REFERENCES Deputado (idDeputado) ON DELETE CASCADE ON UPDATE CASCADE,
-    CONSTRAINT fk_filiacao_partido FOREIGN KEY (idPartido)
-        REFERENCES Partido (idPartido) ON DELETE RESTRICT ON UPDATE CASCADE,
-    CONSTRAINT chk_filiacao_datas CHECK (dataFim IS NULL OR dataFim > dataInicio)
+    id_deputado         INTEGER         NOT NULL,
+    data_inicio         TIMESTAMP       NOT NULL,
+    data_fim            TIMESTAMP       NULL,
+    sigla_partido_epoca VARCHAR(20)     NOT NULL,
+    id_partido          INTEGER         NOT NULL,
+    CONSTRAINT pk_filiacao_partidaria PRIMARY KEY (id_deputado, data_inicio),
+    CONSTRAINT fk_filiacao_deputado FOREIGN KEY (id_deputado)
+        REFERENCES deputado (id_deputado) ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT fk_filiacao_partido FOREIGN KEY (id_partido)
+        REFERENCES partido (id_partido) ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT chk_filiacao_datas CHECK (data_fim IS NULL OR data_fim > data_inicio)
 );
 
 -- 4.1. Presenca_Evento
 CREATE TABLE presenca_evento (
-    idEvento        INTEGER         NOT NULL,
-    idDeputado      INTEGER         NOT NULL,
-    CONSTRAINT pk_presenca_evento PRIMARY KEY (idEvento, idDeputado),
-    CONSTRAINT fk_presenca_evento FOREIGN KEY (idEvento)
-        REFERENCES Evento (idEvento) ON DELETE CASCADE ON UPDATE CASCADE,
-    CONSTRAINT fk_presenca_deputado FOREIGN KEY (idDeputado)
-        REFERENCES Deputado (idDeputado) ON DELETE CASCADE ON UPDATE CASCADE
+    id_evento       INTEGER         NOT NULL,
+    id_deputado     INTEGER         NOT NULL,
+    CONSTRAINT pk_presenca_evento PRIMARY KEY (id_evento, id_deputado),
+    CONSTRAINT fk_presenca_evento FOREIGN KEY (id_evento)
+        REFERENCES evento (id_evento) ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT fk_presenca_deputado FOREIGN KEY (id_deputado)
+        REFERENCES deputado (id_deputado) ON DELETE CASCADE ON UPDATE CASCADE
 );
 
 -- 4.2. Membro_Orgao
 CREATE TABLE membro_orgao (
-    idOrgao         INTEGER         NOT NULL,
-    idDeputado      INTEGER         NOT NULL,
+    id_orgao        INTEGER         NOT NULL,
+    id_deputado     INTEGER         NOT NULL,
     cargo           VARCHAR(100)    NOT NULL,
-    dataInicio      DATE            NOT NULL,
-    dataFim         DATE            NULL,
-    CONSTRAINT pk_membro_orgao PRIMARY KEY (idOrgao, idDeputado, cargo, dataInicio),
-    CONSTRAINT fk_membro_orgao FOREIGN KEY (idOrgao)
-        REFERENCES Orgao (idOrgao) ON DELETE CASCADE ON UPDATE CASCADE,
-    CONSTRAINT fk_membro_deputado FOREIGN KEY (idDeputado)
-        REFERENCES Deputado (idDeputado) ON DELETE CASCADE ON UPDATE CASCADE
+    data_inicio     DATE            NOT NULL,
+    data_fim        DATE            NULL,
+    CONSTRAINT pk_membro_orgao PRIMARY KEY (id_orgao, id_deputado, cargo, data_inicio),
+    CONSTRAINT fk_membro_orgao FOREIGN KEY (id_orgao)
+        REFERENCES orgao (id_orgao) ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT fk_membro_deputado FOREIGN KEY (id_deputado)
+        REFERENCES deputado (id_deputado) ON DELETE CASCADE ON UPDATE CASCADE
 );
 
 -- 4.3. Evento_Orgao
 CREATE TABLE evento_orgao (
-    idEvento        INTEGER         NOT NULL,
-    idOrgao         INTEGER         NOT NULL,
-    CONSTRAINT pk_evento_orgao PRIMARY KEY (idEvento, idOrgao),
-    CONSTRAINT fk_evento_orgao_evento FOREIGN KEY (idEvento)
-        REFERENCES Evento (idEvento) ON DELETE CASCADE ON UPDATE CASCADE,
-    CONSTRAINT fk_evento_orgao_orgao FOREIGN KEY (idOrgao)
-        REFERENCES Orgao (idOrgao) ON DELETE CASCADE ON UPDATE CASCADE
+    id_evento       INTEGER         NOT NULL,
+    id_orgao        INTEGER         NOT NULL,
+    CONSTRAINT pk_evento_orgao PRIMARY KEY (id_evento, id_orgao),
+    CONSTRAINT fk_evento_orgao_evento FOREIGN KEY (id_evento)
+        REFERENCES evento (id_evento) ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT fk_evento_orgao_orgao FOREIGN KEY (id_orgao)
+        REFERENCES orgao (id_orgao) ON DELETE CASCADE ON UPDATE CASCADE
 );
 
 -- 4.4. Autoria
 CREATE TABLE autoria (
-    idProposicao    INTEGER         NOT NULL,
-    ordemAssinatura INTEGER         NOT NULL,
-    idDeputado      INTEGER         NOT NULL,
-    proponente      BOOLEAN         NOT NULL DEFAULT FALSE,
-    CONSTRAINT pk_autoria PRIMARY KEY (idProposicao, ordemAssinatura),
-    CONSTRAINT fk_autoria_proposicao FOREIGN KEY (idProposicao)
-        REFERENCES Proposicao (idProposicao) ON DELETE CASCADE ON UPDATE CASCADE,
-    CONSTRAINT fk_autoria_deputado FOREIGN KEY (idDeputado)
-        REFERENCES Deputado (idDeputado) ON DELETE CASCADE ON UPDATE CASCADE,
-    CONSTRAINT chk_autoria_ordem CHECK (ordemAssinatura > 0)
+    id_proposicao    INTEGER         NOT NULL,
+    ordem_assinatura INTEGER         NOT NULL,
+    id_deputado      INTEGER         NOT NULL,
+    proponente       BOOLEAN         NOT NULL DEFAULT FALSE,
+    CONSTRAINT pk_autoria PRIMARY KEY (id_proposicao, ordem_assinatura),
+    CONSTRAINT fk_autoria_proposicao FOREIGN KEY (id_proposicao)
+        REFERENCES proposicao (id_proposicao) ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT fk_autoria_deputado FOREIGN KEY (id_deputado)
+        REFERENCES deputado (id_deputado) ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT chk_autoria_ordem CHECK (ordem_assinatura > 0)
 );
-
