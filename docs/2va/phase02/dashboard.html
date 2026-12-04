@@ -1,0 +1,1140 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cota Parlamentar × Produção</title>
+<style>
+:root {
+  --bg: #f6f7f9; --surface: #ffffff; --fg: #191919; --muted: #666666; --line: #e7e7e7; --axis: #c2c2c2;
+  --band: #eceef2; --s1: #257de0; --s2: #f47230; --soft: #eaf3fd; --soft-2: #fdf0e9;
+  --alerta: #b4232c; --ok: #006c10; --sombra: 0 1px 2px rgb(0 0 0 / .04), 0 4px 16px rgb(0 0 0 / .04);
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, Consolas, "Cascadia Mono", monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0b0b0b; --surface: #191919; --fg: #efefef; --muted: #9c9c9c; --line: #303030; --axis: #474747;
+  --band: #262626; --s1: #338ced; --s2: #e76624; --soft: #14263b; --soft-2: #33200f;
+  --alerta: #f07a80; --ok: #53c556; --sombra: none; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0b0b0b; --surface: #191919; --fg: #efefef; --muted: #9c9c9c; --line: #303030; --axis: #474747;
+  --band: #262626; --s1: #338ced; --s2: #e76624; --soft: #14263b; --soft-2: #33200f;
+  --alerta: #f07a80; --ok: #53c556; --sombra: none; color-scheme: dark }
+
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+html { scroll-behavior: smooth }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto } }
+html, body { margin: 0 }
+body { background: var(--bg); color: var(--fg); font: 16px/1.55 var(--sans); -webkit-font-smoothing: antialiased }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 max(16px, env(safe-area-inset-left, 0px)) 80px }
+h1, h2, h3 { margin: 0; text-wrap: balance; line-height: 1.2 }
+h1 { font-size: clamp(1.8rem, 4vw, 2.6rem); font-weight: 700; letter-spacing: -.02em }
+h2 { font-size: clamp(1.35rem, 2.6vw, 1.75rem); font-weight: 700; letter-spacing: -.01em }
+h3 { font-size: 1rem; font-weight: 650 }
+p { margin: 0; max-width: 70ch }
+a { color: var(--s1) }
+code { font-family: var(--mono); font-size: .88em; background: var(--band); padding: 1px 5px; border-radius: 4px }
+.eyebrow { font-size: .76rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 650 }
+.muted { color: var(--muted) }
+.small { font-size: .86rem }
+.num { font-variant-numeric: tabular-nums }
+
+/* Topo */
+.topo { padding: 48px 0 28px; display: grid; gap: 14px }
+.lede { font-size: 1.1rem; color: var(--muted); max-width: 66ch }
+.lede b { color: var(--fg); font-weight: 600 }
+.chip { justify-self: start; font-size: .8rem; color: var(--muted); border: 1px solid var(--line); background: var(--surface);
+  border-radius: 999px; padding: 3px 12px }
+
+/* Navegação */
+nav.abas { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); margin: 0 calc(-1 * max(16px, env(safe-area-inset-left, 0px)));
+  padding: 0 max(16px, env(safe-area-inset-left, 0px)) }
+nav.abas ul { list-style: none; margin: 0 auto; padding: 10px 0; display: flex; gap: 4px; overflow-x: auto; max-width: 1120px;
+  scrollbar-width: none }
+nav.abas a { display: block; white-space: nowrap; text-decoration: none; color: var(--muted); font-size: .9rem; font-weight: 550;
+  padding: 6px 12px; border-radius: 999px }
+nav.abas a:hover { color: var(--fg); background: var(--band) }
+nav.abas a[aria-current="true"] { color: var(--fg); background: var(--surface); box-shadow: inset 0 0 0 1px var(--line) }
+
+/* Seções */
+main { display: grid; gap: 72px; padding-top: 40px }
+section.bloco { display: grid; gap: 24px; scroll-margin-top: 72px }
+.cab { display: grid; gap: 8px }
+.cab p { color: var(--muted) }
+.cartao { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 20px; box-shadow: var(--sombra);
+  display: grid; gap: 14px; align-content: start; min-width: 0 }
+.cartao > header { display: grid; gap: 4px }
+.grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px }
+.grade > * { min-width: 0 }
+.grade-p1 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr); gap: 16px }
+@media (max-width: 860px) { .grade-p1 { grid-template-columns: minmax(0, 1fr) } }
+
+/* Respostas rápidas */
+.respostas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px }
+.resp { text-decoration: none; color: inherit; transition: border-color .15s, transform .15s }
+.resp:hover { border-color: var(--s1) }
+@media (prefers-reduced-motion: no-preference) { .resp:hover { transform: translateY(-2px) } }
+.resp .q { font-weight: 600; font-size: 1rem }
+.resp .grande { font-size: 1.9rem; font-weight: 750; letter-spacing: -.02em; line-height: 1.1 }
+.resp .mais { font-size: .88rem; color: var(--s1); font-weight: 600; margin-top: auto }
+.numero { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--soft);
+  color: var(--s1); font-weight: 700; font-size: .85rem }
+
+/* Do banco à resposta */
+.fluxo { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0; align-items: stretch }
+.etapa { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px;
+  display: grid; gap: 4px; align-content: start; margin-right: 24px }
+.etapa:last-child { margin-right: 0 }
+.etapa:not(:last-child)::after { content: "→"; position: absolute; right: -19px; top: 50%; transform: translateY(-50%);
+  color: var(--muted); font-size: 1.1rem }
+.etapa strong { font-size: .95rem }
+.etapa span { font-size: .82rem; color: var(--muted) }
+@media (max-width: 820px) {
+  .fluxo { grid-template-columns: 1fr; gap: 22px }
+  .etapa { margin-right: 0 }
+  .etapa:not(:last-child)::after { content: "↓"; right: auto; left: 20px; top: auto; bottom: -21px; transform: none }
+}
+.tabelas { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 10px }
+.tab { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; display: grid; gap: 4px;
+  transition: opacity .2s }
+.tab.apagada { opacity: .3 }
+.tab code { background: none; padding: 0; font-weight: 650; font-size: .9rem; color: var(--fg) }
+.tab .linhas { font-size: .8rem; color: var(--muted) }
+.tab p { font-size: .84rem }
+.pills { display: flex; flex-wrap: wrap; gap: 4px }
+.pill { font-size: .72rem; font-weight: 650; border: 1px solid var(--line); color: var(--muted); border-radius: 999px; padding: 1px 8px }
+
+/* Blocos das perguntas */
+.pergunta { font-size: clamp(1.25rem, 2.4vw, 1.6rem) }
+.oficial { font-size: .9rem; color: var(--muted); font-style: italic }
+.resposta { background: var(--soft); border-radius: 14px; padding: 20px 22px; display: grid; gap: 8px }
+.resposta .rot { font-size: .76rem; text-transform: uppercase; letter-spacing: .08em; font-weight: 700; color: var(--s1) }
+.resposta strong { font-size: 1.3rem; line-height: 1.3; font-weight: 700 }
+.resposta p { color: var(--fg) }
+.passos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 12px; counter-reset: passo }
+.passo { border: 1px dashed var(--axis); border-radius: 12px; padding: 14px 16px; display: grid; gap: 4px; align-content: start }
+.passo::before { counter-increment: passo; content: counter(passo); display: inline-grid; place-items: center; width: 22px; height: 22px;
+  border-radius: 50%; background: var(--fg); color: var(--bg); font-size: .75rem; font-weight: 700; margin-bottom: 4px }
+.passo b { font-size: .95rem }
+.passo span { font-size: .86rem; color: var(--muted) }
+.rodape-bloco { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; justify-content: space-between }
+.usa { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: .84rem; color: var(--muted) }
+.usa code { font-size: .8rem }
+
+details.sql { width: 100% }
+details.sql summary { cursor: pointer; font-size: .88rem; font-weight: 600; color: var(--s1); list-style: none; display: inline-block }
+details.sql summary::before { content: "▸ "; }
+details.sql[open] summary::before { content: "▾ "; }
+details.sql pre { margin: 12px 0 0; max-height: 420px; overflow: auto; background: var(--surface); border: 1px solid var(--line);
+  border-radius: 10px; padding: 14px 16px; font: .8rem/1.55 var(--mono); white-space: pre; tab-size: 4 }
+
+/* Tiles */
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px }
+.tile { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; display: grid; gap: 2px;
+  box-shadow: var(--sombra) }
+.tile strong { font-size: 1.65rem; font-weight: 700; letter-spacing: -.01em; line-height: 1.2 }
+.tile span { font-size: .86rem; color: var(--muted) }
+
+/* Gráficos */
+.chart { width: 100%; min-height: 120px }
+.chart svg { display: block; width: 100%; overflow: visible }
+.chart text { fill: var(--muted); font: 11px var(--sans); font-variant-numeric: tabular-nums }
+.legenda { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: .84rem; color: var(--muted) }
+.legenda i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px }
+.legenda i.bola { border-radius: 50% }
+
+.barras { display: grid; gap: 8px }
+.barra { display: grid; grid-template-columns: minmax(0, 14rem) 1fr auto; gap: 4px 12px; align-items: center; font-size: .86rem }
+.barra .rot { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.barra .trilho { height: 12px; border-radius: 0 4px 4px 0; overflow: hidden }
+.barra .trilho b { display: block; height: 100%; background: var(--s1); border-radius: 0 4px 4px 0 }
+.barra .val { font-variant-numeric: tabular-nums; text-align: right; min-width: 7ch; color: var(--muted) }
+@media (max-width: 560px) { .barra { grid-template-columns: 1fr auto } .barra .trilho { grid-column: 1 / -1; grid-row: 2 } }
+
+/* Comparação da pergunta 1 */
+.comp { display: grid; gap: 18px }
+.grupo { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 16px; align-items: end }
+.grupo .nome { display: flex; gap: 8px; align-items: center; font-weight: 600 }
+.grupo .nome i { width: 12px; height: 12px; border-radius: 50%; flex: none }
+.grupo .nome small { font-weight: 400; color: var(--muted) }
+.grupo .pct { font-size: 1.9rem; font-weight: 750; letter-spacing: -.02em; line-height: 1 }
+.grupo .trilho { grid-column: 1 / -1; height: 14px; background: var(--band); border-radius: 0 4px 4px 0; overflow: hidden }
+.grupo .trilho b { display: block; height: 100%; border-radius: 0 4px 4px 0 }
+.escala { display: flex; justify-content: space-between; font-size: .75rem; color: var(--muted); font-variant-numeric: tabular-nums }
+
+/* Equação da pergunta 3 */
+.conta { display: grid; grid-template-columns: 1fr auto 1fr auto 1.2fr; gap: 12px; align-items: stretch }
+.conta .op { align-self: center }
+.conta .termo { align-content: center }
+.conta .termo { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; display: grid; gap: 2px;
+  box-shadow: var(--sombra) }
+.conta .termo strong { font-size: 1.6rem; font-weight: 700; letter-spacing: -.01em }
+.conta .termo span { font-size: .85rem; color: var(--muted) }
+.conta .termo.final { background: var(--soft); border-color: transparent }
+.conta .termo.final strong { color: var(--s1); font-size: 2rem }
+.conta .op { font-size: 1.6rem; color: var(--muted); font-weight: 300 }
+@media (max-width: 720px) { .conta { grid-template-columns: 1fr } .conta .op { justify-self: center; line-height: 1 } }
+.aviso { border-left: 3px solid var(--axis); padding: 4px 0 4px 14px; font-size: .9rem; color: var(--muted) }
+
+/* Controles */
+.controles { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; font-size: .9rem }
+.controles label { display: flex; gap: 8px; align-items: center; color: var(--muted) }
+select, input[type=search] { font: inherit; color: var(--fg); background: var(--surface); border: 1px solid var(--line);
+  border-radius: 8px; padding: 7px 10px; max-width: 100% }
+input[type=search] { min-width: 0; width: 18rem }
+.seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--surface) }
+.seg button { background: transparent; color: var(--muted); border: 0; padding: 7px 12px; font-size: .88rem }
+.seg button + button { border-left: 1px solid var(--line) }
+.seg button[aria-pressed="true"] { background: var(--soft); color: var(--fg); font-weight: 650 }
+button { font: inherit; cursor: pointer }
+button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible, summary:focus-visible {
+  outline: 2px solid var(--s1); outline-offset: 2px }
+.dica { font-size: .88rem; color: var(--muted); max-width: 80ch }
+
+/* Tabelas */
+.scroll { overflow: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface) }
+.scroll.alto { max-height: 600px }
+table { border-collapse: collapse; width: 100%; font-size: .88rem }
+th, td { padding: 9px 14px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; vertical-align: middle }
+th { position: sticky; top: 0; background: var(--surface); z-index: 1; font-size: .74rem; text-transform: uppercase;
+  letter-spacing: .05em; color: var(--muted); font-weight: 650; white-space: normal; vertical-align: bottom }
+th button { all: unset; cursor: pointer }
+th button:focus-visible { outline: 2px solid var(--s1) }
+th[aria-sort="ascending"] button::after { content: " ▲" }
+th[aria-sort="descending"] button::after { content: " ▼" }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums }
+tbody tr:hover td { background: color-mix(in srgb, var(--soft) 60%, transparent) }
+tbody tr:last-child td { border-bottom: 0 }
+.sub { display: block; color: var(--muted); font-size: .78rem }
+#fornecedores td:first-child, #fornecedores th:first-child { width: 2rem; padding-right: 0; color: var(--muted) }
+#fornecedores td:nth-child(2) { white-space: normal; min-width: 14rem; max-width: 22rem }
+#fornecedores td:nth-child(2) .sub { white-space: normal }
+.mini { display: inline-block; height: 8px; background: var(--s1); border-radius: 0 2px 2px 0; vertical-align: middle; margin-right: 8px }
+.medidor { display: inline-grid; grid-template-columns: 64px auto; gap: 8px; align-items: center; justify-content: end }
+.medidor .t { position: relative; height: 8px; background: var(--band); border-radius: 0 2px 2px 0 }
+.medidor .t b { position: absolute; inset: 0 auto 0 0; background: var(--s1); border-radius: 0 2px 2px 0 }
+.medidor .t i { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--fg) }
+.medidor.acima .t b { background: var(--s2) }
+.marca { color: var(--alerta); font-weight: 650; font-size: .78rem; display: block }
+.alerta { color: var(--alerta); font-weight: 650 }
+.ponto-s2 { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--s2); margin-right: 6px; vertical-align: middle }
+
+/* Estados antes do painel */
+.estado { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 28px;
+  display: grid; gap: 16px; justify-items: start; margin-top: 24px }
+.primario { background: var(--s1); color: #fff; border: 0; border-radius: 8px; padding: 10px 20px; font-weight: 650 }
+.primario:disabled { opacity: .6; cursor: progress }
+pre.log { margin: 0; width: 100%; max-height: 360px; overflow: auto; background: var(--bg); border: 1px solid var(--line);
+  border-radius: 8px; padding: 12px 14px; font: .82rem/1.5 var(--mono); white-space: pre }
+.erro { color: var(--alerta); font-weight: 600 }
+
+details.metodo { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 20px }
+details.metodo summary { cursor: pointer; font-weight: 650 }
+details.metodo ul { margin: 12px 0 0; padding-left: 20px; display: grid; gap: 8px; max-width: 80ch; font-size: .92rem }
+footer { margin-top: 64px; padding-top: 20px; border-top: 1px solid var(--line); font-size: .84rem; color: var(--muted) }
+
+#tip { position: fixed; pointer-events: none; z-index: 20; background: var(--surface); color: var(--fg);
+  border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: .82rem; line-height: 1.45;
+  box-shadow: 0 6px 20px rgb(0 0 0 / .16); max-width: 300px; font-variant-numeric: tabular-nums }
+#tip b { display: block; margin-bottom: 2px }
+@media (prefers-reduced-motion: no-preference) { .barra .trilho b, .grupo .trilho b { transition: width .4s ease } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="topo">
+    <span class="eyebrow">FBD · UAST/UFRPE · Dados abertos da Câmara dos Deputados, 2023–2026</span>
+    <h1>A cota parlamentar e o trabalho dos deputados</h1>
+    <p class="lede" id="lede">Todo deputado federal tem direito a um valor mensal, a <b>Cota para o Exercício da Atividade
+      Parlamentar (CEAP)</b>, para pagar as despesas do mandato: passagens, combustível, escritório, telefone, divulgação.
+      A Câmara reembolsa cada nota fiscal e publica todas. Nós juntamos essas notas com a presença nas sessões e com as leis
+      aprovadas, num banco de dados relacional, para responder três perguntas.</p>
+    <span class="chip" id="chip">Verificando o banco…</span>
+  </header>
+
+  <div class="estado" id="offline" hidden>
+    <h2>Abra o painel pelo servidor local</h2>
+    <p>O navegador sozinho não lê o banco nem roda a carga. Na pasta do <code>dashboard.py</code>, rode
+    <code>python dashboard.py</code> (SQLite) ou <code>python dashboard.py --postgres</code>. O painel abre em <code>http://127.0.0.1:8000</code>.</p>
+  </div>
+
+  <div class="estado" id="semconexao" hidden>
+    <h2>Sem conexão com o PostgreSQL</h2>
+    <p>O servidor do painel está no ar, mas não conseguiu falar com o PostgreSQL. A conexão usa as variáveis
+    <code>PGHOST</code>, <code>PGPORT</code>, <code>PGUSER</code> e <code>PGPASSWORD</code> (padrão
+    <code>localhost:5432</code>, usuário <code>postgres</code>). Ajuste-as, reinicie o <code>dashboard.py</code>
+    e tente de novo.</p>
+    <pre class="log" id="erro-conexao"></pre>
+    <button class="primario" id="reconectar" type="button">Tentar de novo</button>
+  </div>
+
+  <div class="estado" id="vazio" hidden>
+    <h2 id="vazio-titulo">O banco ainda não foi populado</h2>
+    <p id="vazio-antigo" hidden>O banco que está aí foi criado por uma versão anterior do <code>popular_banco.py</code>,
+    com outros nomes de colunas. É só popular de novo: a carga recria o banco do zero.</p>
+    <p>O botão roda o <code>popular_banco.py</code>, que lê os JSONs de <code>data/</code> e grava o banco
+    (<code id="nome-banco">camara.db</code>). A carga leva alguns minutos. O andamento aparece aqui.</p>
+    <button class="primario" id="popular" type="button">Popular banco</button>
+    <p class="erro" id="falha" hidden></p>
+    <pre class="log" id="log-falha" hidden></pre>
+  </div>
+
+  <div class="estado" id="carga" hidden>
+    <h2>Populando o banco</h2>
+    <p class="muted">Não feche esta página nem o terminal. O painel abre sozinho quando a carga terminar.</p>
+    <pre class="log" id="log"></pre>
+  </div>
+
+  <div class="estado" id="carregando" hidden>
+    <h2>Lendo o banco</h2>
+    <p class="muted">A primeira leitura cruza as tabelas para os 647 deputados e leva alguns segundos.</p>
+  </div>
+
+  <div id="painel" hidden>
+    <nav class="abas" aria-label="Seções">
+      <ul>
+        <li><a href="#respostas">Respostas</a></li>
+        <li><a href="#banco">Do banco à resposta</a></li>
+        <li><a href="#contexto">O tamanho da cota</a></li>
+        <li><a href="#p1">1 · Gastos × presença</a></li>
+        <li><a href="#p2">2 · Empresas no recesso</a></li>
+        <li><a href="#p3">3 · Custo por lei</a></li>
+        <li><a href="#deputados">Todos os deputados</a></li>
+        <li><a href="#metodo">Como calculamos</a></li>
+      </ul>
+    </nav>
+
+    <main>
+      <!-- Respostas em um minuto -->
+      <section class="bloco" id="respostas">
+        <div class="cab">
+          <span class="eyebrow">Em um minuto</span>
+          <h2>As três perguntas do nosso subtema, respondidas</h2>
+          <p>Subtema: <b>Auditoria da Cota Parlamentar vs. Produção dos Deputados</b>. Cada cartão leva à análise completa,
+          com o gráfico, a explicação de como medimos e o SQL que gerou o número.</p>
+        </div>
+        <div class="respostas" id="cartoes"></div>
+      </section>
+
+      <!-- Do banco à resposta -->
+      <section class="bloco" id="banco">
+        <div class="cab">
+          <span class="eyebrow">Como funciona</span>
+          <h2>Do dado bruto à resposta</h2>
+          <p>Os arquivos da Câmara não respondem nada sozinhos: as notas fiscais estão num arquivo, a presença em outro,
+          as leis em outro. O banco relacional liga tudo pelas chaves (o deputado, a data, o CNPJ), e cada resposta deste
+          painel é uma consulta SQL que cruza essas tabelas.</p>
+        </div>
+        <div class="fluxo">
+          <div class="etapa"><strong>API da Câmara</strong><span>Arquivos JSON de deputados, despesas, eventos e proposições</span></div>
+          <div class="etapa"><strong>popular_banco.py</strong><span>Limpa, converte e carrega os dados</span></div>
+          <div class="etapa"><strong id="fluxo-banco">Banco relacional</strong><span id="fluxo-linhas">15 tabelas ligadas por chaves</span></div>
+          <div class="etapa"><strong>Consultas SQL</strong><span>Uma por pergunta, juntando as tabelas</span></div>
+          <div class="etapa"><strong>Este painel</strong><span>Gráficos e respostas em português</span></div>
+        </div>
+        <div class="controles">
+          <span class="muted">Mostrar as tabelas usadas em</span>
+          <span class="seg" role="group" aria-label="Filtrar tabelas por pergunta" id="filtro-tabelas">
+            <button type="button" data-p="" aria-pressed="true">Todas</button>
+            <button type="button" data-p="1" aria-pressed="false">Pergunta 1</button>
+            <button type="button" data-p="2" aria-pressed="false">Pergunta 2</button>
+            <button type="button" data-p="3" aria-pressed="false">Pergunta 3</button>
+          </span>
+        </div>
+        <div class="tabelas" id="tabelas"></div>
+      </section>
+
+      <!-- Contexto -->
+      <section class="bloco" id="contexto">
+        <div class="cab">
+          <span class="eyebrow">Antes das perguntas</span>
+          <h2>O tamanho da cota</h2>
+          <p id="contexto-texto"></p>
+        </div>
+        <div class="tiles" id="tiles"></div>
+        <div class="grade">
+          <div class="cartao">
+            <header><h3>Quanto se gastou por mês</h3><span class="muted small">Valor reembolsado (líquido), somando todos os deputados</span></header>
+            <div class="legenda"><span><i style="background:var(--s1)"></i>gasto no mês</span><span><i style="background:var(--band); outline:1px solid var(--axis)"></i>recesso parlamentar</span></div>
+            <div class="chart" id="mensal"></div>
+          </div>
+          <div class="cartao">
+            <header><h3>Com o que se gasta</h3><span class="muted small">Total por tipo de despesa no período</span></header>
+            <div class="barras" id="categorias"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Pergunta 1 -->
+      <section class="bloco" id="p1">
+        <div class="cab">
+          <span class="eyebrow">Pergunta 1 · Gastos × presença</span>
+          <h2 class="pergunta">Quem gasta quase toda a cota é quem menos vai às sessões?</h2>
+          <p class="oficial">Como está no projeto: “existe correlação entre os parlamentares que consomem mais de 90% do teto
+          da CEAP e baixos índices de presença em sessões e eventos?”</p>
+        </div>
+        <div class="resposta" id="p1-resposta"></div>
+        <div class="passos">
+          <div class="passo"><b>Quanto da cota cada um usou</b><span>Gasto do deputado ÷ (teto mensal do seu estado × meses de mandato).
+            Ex.: 90% = usou 9 de cada 10 reais a que tinha direito.</span></div>
+          <div class="passo"><b>Com que frequência foi às sessões</b><span>Sessões deliberativas do Plenário em que registrou presença
+            ÷ sessões que aconteceram enquanto estava no mandato.</span></div>
+          <div class="passo"><b>Comparamos os dois grupos</b><span>Quem usou 90% ou mais da cota contra quem usou menos,
+            e medimos a correlação entre as duas coisas.</span></div>
+        </div>
+        <div class="controles">
+          <label for="meses-min">Considerar só quem ficou no mandato pelo menos
+            <select id="meses-min">
+              <option value="1">1 mês</option><option value="6">6 meses</option>
+              <option value="12" selected>12 meses</option><option value="24">24 meses</option><option value="36">36 meses</option>
+            </select></label>
+          <span class="muted small" id="p1-n"></span>
+        </div>
+        <div class="grade-p1">
+          <div class="cartao">
+            <header><h3>Presença média em cada grupo</h3><span class="muted small">Sessões do Plenário frequentadas</span></header>
+            <div class="comp" id="comparacao"></div>
+            <p class="muted small" id="comp-nota"></p>
+          </div>
+          <div class="cartao">
+            <header><h3>Cada ponto é um deputado</h3><span class="muted small">Passe o mouse para ver quem é</span></header>
+            <div class="legenda" id="legenda-disp"></div>
+            <div class="chart" id="dispersao"></div>
+          </div>
+        </div>
+        <div class="cartao">
+          <header><h3>Presença por faixa de uso da cota</h3><span class="muted small">Os deputados divididos em quatro grupos do mesmo tamanho, do que menos usa a cota ao que mais usa</span></header>
+          <div class="scroll"><table id="quartis"></table></div>
+        </div>
+        <div class="rodape-bloco">
+          <div class="usa">Tabelas usadas: <code>deputado</code> <code>mandato</code> <code>teto_ceap</code> <code>despesa</code> <code>evento</code> <code>evento_orgao</code> <code>orgao</code> <code>presenca_evento</code></div>
+          <details class="sql"><summary>Ver o SQL desta pergunta</summary><pre id="sql-p1"></pre></details>
+        </div>
+      </section>
+
+      <!-- Pergunta 2 -->
+      <section class="bloco" id="p2">
+        <div class="cab">
+          <span class="eyebrow">Pergunta 2 · Empresas no recesso</span>
+          <h2 class="pergunta">Quais empresas recebem de muitos deputados, de partidos diferentes, durante o recesso?</h2>
+          <p class="oficial">Como está no projeto: “quais CNPJs concentram pagamentos recorrentes de múltiplos parlamentares
+          de diferentes partidos em períodos de recesso legislativo?”</p>
+        </div>
+        <div class="resposta" id="p2-resposta"><span class="rot">Resposta</span><p class="muted">Consultando o banco…</p></div>
+        <div class="passos">
+          <div class="passo"><b>Separamos as notas do recesso</b><span>Notas com data de emissão dentro de um período de recesso
+            (18 a 31 de julho e 23 de dezembro a 1º de fevereiro).</span></div>
+          <div class="passo"><b>Contamos deputados e partidos</b><span>Para cada empresa: quantos deputados diferentes pagaram a ela no recesso,
+            e de quantos partidos (o partido do deputado na data da nota).</span></div>
+          <div class="passo"><b>Comparamos com o esperado</b><span id="p2-esperado">Se uma empresa recebe igual o ano todo,
+            só uma parte pequena do valor cai no recesso. Muito acima disso chama atenção.</span></div>
+        </div>
+        <div class="controles">
+          <span class="seg" role="group" aria-label="Ordenar por" id="ordem-forn">
+            <button type="button" data-ordem="recesso" aria-pressed="true">Mais deputados no recesso</button>
+            <button type="button" data-ordem="concentracao" aria-pressed="false">Concentram mais no recesso</button>
+            <button type="button" data-ordem="total" aria-pressed="false">Mais deputados no ano todo</button>
+          </span>
+          <label for="categoria">Tipo de despesa <select id="categoria"><option value="">Todos</option></select></label>
+          <span class="muted small" id="p2-status"></span>
+        </div>
+        <p class="dica" id="p2-dica"></p>
+        <div class="scroll alto"><table id="fornecedores"></table></div>
+        <p class="muted small" id="p2-legenda"></p>
+        <div class="rodape-bloco">
+          <div class="usa">Tabelas usadas: <code>despesa</code> <code>fornecedor</code> <code>periodo_recesso</code> <code>filiacao_partidaria</code> <code>deputado</code></div>
+          <details class="sql"><summary>Ver o SQL desta pergunta</summary><pre id="sql-p2"></pre></details>
+        </div>
+      </section>
+
+      <!-- Pergunta 3 -->
+      <section class="bloco" id="p3">
+        <div class="cab">
+          <span class="eyebrow">Pergunta 3 · Custo por lei</span>
+          <h2 class="pergunta">Quanto da cota é gasto, em média, para cada lei aprovada?</h2>
+          <p class="oficial">Como está no projeto: “qual o custo médio em cota parlamentar por projeto de lei efetivamente
+          transformado em norma jurídica?”</p>
+        </div>
+        <div class="resposta" id="p3-resposta"></div>
+        <div class="conta" id="conta"></div>
+        <p class="aviso">Isso não é o “preço” de uma lei: a cota paga o mandato inteiro (viagens, escritório, atendimento no estado),
+        não só a produção de leis. O número serve para dimensionar e comparar, não para dizer que cada lei custou esse valor.</p>
+        <div class="tiles" id="p3-tiles"></div>
+        <div class="grade">
+          <div class="cartao">
+            <header><h3>Quantas leis cada deputado aprovou como autor</h3><span class="muted small">Número de deputados em cada faixa</span></header>
+            <div class="barras" id="dist-leis"></div>
+          </div>
+          <div class="cartao">
+            <header><h3>Quem gastou menos cota por lei aprovada</h3><span class="muted small">Deputados com 12 meses ou mais de mandato</span></header>
+            <div class="barras" id="custo-lei"></div>
+          </div>
+        </div>
+        <div class="rodape-bloco">
+          <div class="usa">Tabelas usadas: <code>proposicao</code> <code>autoria</code> <code>deputado</code> <code>despesa</code> <code>mandato</code></div>
+          <details class="sql"><summary>Ver o SQL desta pergunta</summary><pre id="sql-p3"></pre></details>
+        </div>
+      </section>
+
+      <!-- Tabela de deputados -->
+      <section class="bloco" id="deputados">
+        <div class="cab">
+          <span class="eyebrow">Para explorar</span>
+          <h2>Todos os deputados da 57ª legislatura</h2>
+          <p>As três medidas lado a lado, para cada deputado. Clique no título de uma coluna para ordenar. O ponto <span class="ponto-s2"></span>marca quem usou 90% ou mais da cota.</p>
+        </div>
+        <div class="controles">
+          <label for="busca">Buscar <input type="search" id="busca" placeholder="nome, partido ou estado"></label>
+          <span class="muted small" id="busca-n"></span>
+        </div>
+        <div class="scroll alto"><table id="tabela-deputados"></table></div>
+      </section>
+
+      <section class="bloco" id="metodo">
+        <details class="metodo">
+          <summary>Como calculamos cada número (detalhes técnicos)</summary>
+          <ul>
+            <li><b>Período.</b> Gastos de fevereiro de 2023 em diante; janeiro de 2023 ainda é da legislatura anterior (56ª).
+              Os totais de “O tamanho da cota” incluem todas as despesas do banco, inclusive as de lideranças, que não têm deputado.</li>
+            <li><b>Uso da cota.</b> Gasto líquido do deputado dividido pela soma do teto mensal da sua UF (<code>teto_ceap</code>)
+              em cada mês em que teve mandato (<code>mandato</code>). Mês com mandato parcial conta inteiro. Passa de 100% quando o
+              deputado usa saldo acumulado de meses anteriores, o que a regra da cota permite.</li>
+            <li><b>Presença.</b> Sessões deliberativas do Plenário não canceladas (<code>evento</code> + <code>evento_orgao</code> +
+              <code>orgao</code>), durante o mandato do deputado, em que ele aparece em <code>presenca_evento</code>. Usamos o Plenário
+              porque é o evento em que todos são esperados; nas comissões, só os membros. A coluna “eventos” da tabela de deputados
+              conta todas as presenças registradas, de qualquer tipo.</li>
+            <li><b>Recesso.</b> Nota com data de emissão dentro de um período de <code>periodo_recesso</code>. Notas sem data de
+              emissão ficam fora do recesso. Ficam de fora também os códigos internos da Câmara no lugar do CNPJ
+              (000000000000xx, como celular funcional e ramal).</li>
+            <li><b>Partidos.</b> O partido do deputado na data da nota, pela <code>filiacao_partidaria</code>, para que
+              quem trocou de partido conte no partido certo.</li>
+            <li><b>Leis.</b> PL, PLP e PEC com situação 1140 (“Transformado em Norma Jurídica”) em <code>proposicao</code>.
+              Conta para o deputado quando ele é proponente em <code>autoria</code>; uma lei com vários autores conta para cada um.</li>
+            <li><b>Gasto médio por lei.</b> Soma do gasto de todos os deputados com mandato dividida pelo número de leis com ao menos
+              um deputado como autor.</li>
+          </ul>
+        </details>
+      </section>
+    </main>
+
+    <footer>Fonte: dados abertos da Câmara dos Deputados (dadosabertos.camara.leg.br). Projeto da disciplina de Fundamentos
+    de Banco de Dados, UAST/UFRPE. <span id="rodape-banco"></span></footer>
+  </div>
+</div>
+<div id="tip" hidden></div>
+
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const N = new Intl.NumberFormat("pt-BR");
+const BRL = new Intl.NumberFormat("pt-BR", {style: "currency", currency: "BRL", maximumFractionDigits: 0});
+const dec = (v, d = 1) => v.toLocaleString("pt-BR", {minimumFractionDigits: d, maximumFractionDigits: d});
+const pct = (v, d = 1) => v == null || !isFinite(v) ? "–" : dec(v * 100, d) + "%";
+const mi = v => "R$ " + dec(v / 1e6) + " mi";
+const mil = v => "R$ " + dec(v / 1e3) + " mil";
+const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+const MESES_LONGOS = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+const ESTADOS = ["offline", "semconexao", "vazio", "carga", "carregando", "painel"];
+const LIMIAR = .9;          // "quase toda a cota", como na pergunta do projeto
+
+const TABELAS = {
+  deputado:            {p: [1, 2, 3], d: "Quem é cada deputado (nome, CPF)"},
+  despesa:             {p: [1, 2, 3], d: "Cada nota fiscal reembolsada pela cota"},
+  mandato:             {p: [1, 3],    d: "Quando o deputado esteve no cargo, e por qual estado"},
+  teto_ceap:           {p: [1],       d: "Valor mensal da cota em cada estado"},
+  evento:              {p: [1],       d: "Sessões e reuniões da Câmara"},
+  evento_orgao:        {p: [1],       d: "Qual órgão fez cada evento (Plenário, comissão)"},
+  orgao:               {p: [1],       d: "Plenário, comissões e demais órgãos"},
+  presenca_evento:     {p: [1],       d: "Quem esteve presente em cada evento"},
+  fornecedor:          {p: [2],       d: "Empresas e pessoas que receberam (CNPJ/CPF)"},
+  periodo_recesso:     {p: [2],       d: "Datas do recesso parlamentar"},
+  filiacao_partidaria: {p: [2],       d: "Partido de cada deputado em cada data"},
+  partido:             {p: [],        d: "Partidos (o painel usa a sigla da filiação)"},
+  proposicao:          {p: [3],       d: "Projetos apresentados e se viraram lei"},
+  autoria:             {p: [3],       d: "Quem assinou cada proposição"},
+  membro_orgao:        {p: [],        d: "Membros das comissões (no modelo; o painel mede só o Plenário)"},
+};
+
+let G = null;
+let ordemForn = "recesso";
+let ordemDep = {chave: "gasto", desc: true};
+let fracaoRecesso = null;
+
+async function api(caminho, opcoes) {
+  const r = await fetch(caminho, opcoes);
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.erro || `Erro ${r.status}`);
+  return j;
+}
+function mostrar(id) { for (const e of ESTADOS) $("#" + e).hidden = e !== id; }
+
+/* ---------- estados: sem banco, carga, pronto ---------- */
+
+async function iniciar() {
+  if (location.protocol === "file:") { $("#chip").textContent = "Servidor não encontrado"; return mostrar("offline"); }
+  try { tratar(await api("/api/estado")); }
+  catch { $("#chip").textContent = "Servidor não encontrado"; mostrar("offline"); }
+}
+
+function tratar(e) {
+  if (e.populando) {
+    $("#chip").textContent = "Populando o banco…";
+    mostrar("carga");
+    const log = $("#log");
+    log.textContent = e.log.join("\n") || "Iniciando…";
+    log.scrollTop = log.scrollHeight;
+    setTimeout(async () => { try { tratar(await api("/api/estado")); } catch { mostrar("offline"); } }, 1000);
+    return;
+  }
+  if (e.erro) {
+    $("#chip").textContent = "PostgreSQL fora do ar";
+    $("#erro-conexao").textContent = e.erro;
+    $("#reconectar").disabled = false;
+    return mostrar("semconexao");
+  }
+  if (e.banco) {
+    $("#chip").textContent = `Banco ${e.motor} · ${e.nome}` + (e.criado ? ` · populado em ${e.criado}` : "");
+    $("#rodape-banco").textContent = `Lido do banco ${e.motor} (${e.nome}).`;
+    return carregarPainel();
+  }
+  $("#chip").textContent = `${e.motor} · ${e.nome} ` + (e.antigo ? "desatualizado" : "vazio");
+  $("#vazio-titulo").textContent = e.antigo ? "O banco precisa ser populado de novo" : "O banco ainda não foi populado";
+  $("#vazio-antigo").hidden = !e.antigo;
+  $("#nome-banco").textContent = `${e.motor} · ${e.nome}`;
+  mostrar("vazio");
+  $("#popular").disabled = false;
+  const falhou = e.codigo !== null && e.codigo !== 0;
+  $("#falha").hidden = $("#log-falha").hidden = !falhou;
+  if (falhou) {
+    $("#falha").textContent = `A carga parou com erro (código ${e.codigo}). Veja a saída abaixo, corrija e tente de novo.`;
+    $("#log-falha").textContent = e.log.join("\n");
+  }
+}
+
+$("#reconectar").addEventListener("click", async () => {
+  $("#reconectar").disabled = true;
+  try { tratar(await api("/api/estado")); }
+  catch { $("#chip").textContent = "Servidor não encontrado"; mostrar("offline"); }
+});
+
+$("#popular").addEventListener("click", async () => {
+  $("#popular").disabled = true;
+  try { tratar(await api("/api/popular", {method: "POST"})); }
+  catch (err) { $("#popular").disabled = false; $("#falha").hidden = false; $("#falha").textContent = err.message; }
+});
+
+async function carregarPainel() {
+  mostrar("carregando");
+  try { G = await api("/api/dados"); }
+  catch (err) { $("#chip").textContent = err.message; return mostrar("offline"); }
+  prepararDeputados();
+  fracaoRecesso = calcularFracaoRecesso();
+  mostrar("painel");
+  desenharTudo();
+  preencherCategorias();
+  carregarFornecedores();
+  respostaP2();
+  vigiarNavegacao();
+}
+
+/* ---------- utilidades ---------- */
+
+const tip = $("#tip");
+function mostrarTip(ev, html) {
+  tip.innerHTML = html; tip.hidden = false;
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  let x = ev.clientX + 14, y = ev.clientY + 14;
+  if (x + w > innerWidth - 8) x = ev.clientX - w - 14;
+  if (y + h > innerHeight - 8) y = ev.clientY - h - 14;
+  tip.style.left = x + "px"; tip.style.top = y + "px";
+}
+const esconderTip = () => { tip.hidden = true; };
+
+function passo(max, alvo = 4) {
+  const bruto = max / alvo, mag = 10 ** Math.floor(Math.log10(bruto));
+  return [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => s >= bruto);
+}
+
+function barraV(x, y, w, h, r = 3) {   // cantos arredondados só no topo, presa à base
+  r = Math.min(r, w / 2, h);
+  return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`;
+}
+
+function barrasHTML(el, itens, fmt) {
+  const max = Math.max(...itens.map(i => i.valor), 1);
+  el.innerHTML = itens.map(i => `
+    <div class="barra" title="${esc(i.titulo || i.rotulo)}">
+      <span class="rot">${esc(i.rotulo)}</span>
+      <span class="trilho"><b style="width:${Math.max(0, i.valor) / max * 100}%"></b></span>
+      <span class="val">${fmt(i.valor, i)}</span>
+    </div>`).join("");
+}
+
+function rotuloCategoria(s) {
+  const t = s.replace(/\.$/, "").toLowerCase();
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+
+const mesAno = v => `${MESES_LONGOS[v % 100 - 1]} de ${Math.floor(v / 100)}`;
+
+// Parte dos dias do período (fev/2023 até o último mês com despesa) que cai no recesso.
+function calcularFracaoRecesso() {
+  const ate = G.resumo.ate, ini = new Date(2023, 1, 1), fim = new Date(Math.floor(ate / 100), ate % 100, 0);
+  const iso = d => d.toISOString().slice(0, 10);
+  const recs = G.recessos.map(r => [String(r.dataInicio).slice(0, 10), String(r.dataFim).slice(0, 10)]);
+  let total = 0, rec = 0;
+  for (let d = new Date(Date.UTC(2023, 1, 1)); d <= new Date(Date.UTC(fim.getFullYear(), fim.getMonth(), fim.getDate())); d.setUTCDate(d.getUTCDate() + 1)) {
+    const s = iso(d); total++;
+    if (recs.some(([a, b]) => s >= a && s <= b)) rec++;
+  }
+  return total ? rec / total : null;
+}
+
+/* ---------- tudo que depende só de /api/dados ---------- */
+
+function desenharTudo() {
+  const r = G.resumo, t = G.tabelas;
+  const totalLinhas = Object.values(t).reduce((a, b) => a + b, 0);
+  $("#fluxo-banco").textContent = `Banco com ${Object.keys(t).length} tabelas`;
+  $("#fluxo-linhas").textContent = `${dec(totalLinhas / 1e6)} milhões de linhas, ligadas por chaves`;
+  desenharTabelasBanco("");
+  ["p1", "p2", "p3"].forEach(k => { $("#sql-" + k).textContent = G.consultas[k]; });
+
+  $("#contexto-texto").innerHTML = `Cada deputado pode gastar de <b>${mil(G.teto.min)}</b> a <b>${mil(G.teto.max)}</b> por mês,
+    conforme o estado: quem vem de mais longe de Brasília tem cota maior, porque gasta mais com passagem.
+    Os dados vão de ${mesAno(r.de)} a ${mesAno(r.ate)}.`;
+  $("#tiles").innerHTML = [
+    [mi(r.total), "reembolsados pela cota no período"],
+    [N.format(r.despesas), "notas fiscais"],
+    [N.format(G.deputados.length), "deputados que passaram pela 57ª legislatura"],
+    [N.format(r.fornecedores), "empresas e pessoas que receberam"],
+  ].map(([v, t]) => `<div class="tile"><strong>${v}</strong><span>${t}</span></div>`).join("");
+
+  graficoMensal();
+  const cats = G.categorias, topo = cats.slice(0, 8), resto = cats.slice(8);
+  const itens = topo.map(c => ({rotulo: rotuloCategoria(c.descricao), titulo: c.descricao, valor: c.valor}));
+  if (resto.length) itens.push({rotulo: `Outros ${resto.length} tipos`, valor: resto.reduce((s, c) => s + c.valor, 0)});
+  barrasHTML($("#categorias"), itens, v => mi(v));
+
+  desenharP1();
+  desenharP3();
+  desenharCartoes();
+  desenharTabela();
+}
+
+function desenharTabelasBanco(p) {
+  const t = G.tabelas;
+  $("#tabelas").innerHTML = Object.entries(TABELAS).map(([nome, info]) => {
+    const apagada = p && !info.p.includes(+p);
+    return `<div class="tab${apagada ? " apagada" : ""}">
+      <code>${nome}</code><span class="linhas">${N.format(t[nome] ?? 0)} linhas</span>
+      <p>${esc(info.d)}</p>
+      <div class="pills">${info.p.map(k => `<span class="pill">Pergunta ${k}</span>`).join("")}</div></div>`;
+  }).join("");
+}
+
+$("#filtro-tabelas").addEventListener("click", ev => {
+  const b = ev.target.closest("button");
+  if (!b) return;
+  $("#filtro-tabelas").querySelectorAll("button").forEach(o => o.setAttribute("aria-pressed", String(o === b)));
+  desenharTabelasBanco(b.dataset.p);
+});
+
+function graficoMensal() {
+  const el = $("#mensal"), dados = G.mensal;
+  const W = Math.max(el.clientWidth, 300), H = 240, m = {l: 52, r: 6, t: 10, b: 26};
+  const iw = W - m.l - m.r, ih = H - m.t - m.b;
+  const n = dados.length, banda = iw / n, larg = Math.max(2, banda - 2);
+  const max = Math.max(...dados.map(d => d.valor)), st = passo(max), topo = Math.ceil(max / st) * st;
+  const y = v => m.t + ih - Math.max(0, v) / topo * ih;
+  const ini = dados[0].ano * 12 + dados[0].mes - 1;
+  const posData = s => {
+    const [a, me, d] = String(s).slice(0, 10).split("-").map(Number);
+    return a * 12 + me - 1 - ini + (d - 1) / new Date(a, me, 0).getDate();
+  };
+  let svg = "";
+  for (const r of G.recessos) {
+    const a = Math.max(0, posData(r.dataInicio)), b = Math.min(n, posData(r.dataFim) + 1 / 30);
+    if (b > 0 && a < n) svg += `<rect x="${m.l + a * banda}" y="${m.t}" width="${(b - a) * banda}" height="${ih}" fill="var(--band)"/>`;
+  }
+  for (let v = 0; v <= topo; v += st) {
+    svg += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}" stroke="${v ? "var(--line)" : "var(--axis)"}"/>`;
+    svg += `<text x="${m.l - 8}" y="${y(v) + 4}" text-anchor="end">${v ? dec(v / 1e6, 0) + " mi" : "0"}</text>`;
+  }
+  const passoRot = W < 520 ? 12 : 6;
+  dados.forEach((d, i) => {
+    const x = m.l + i * banda + (banda - larg) / 2;
+    svg += `<path d="${barraV(x, y(d.valor), larg, m.t + ih - y(d.valor))}" fill="var(--s1)"/>`;
+    if ((d.mes - 1) % passoRot === 0)
+      svg += `<text x="${m.l + i * banda + banda / 2}" y="${H - 8}" text-anchor="middle">${MESES[d.mes - 1]}/${String(d.ano).slice(2)}</text>`;
+    svg += `<rect class="alvo" data-i="${i}" x="${m.l + i * banda}" y="${m.t}" width="${banda}" height="${ih}" fill="transparent"/>`;
+  });
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Gasto da cota por mês">${svg}</svg>`;
+  el.querySelectorAll(".alvo").forEach(a => {
+    a.addEventListener("mousemove", ev => {
+      const d = dados[+a.dataset.i];
+      mostrarTip(ev, `<b>${MESES_LONGOS[d.mes - 1]} de ${d.ano}</b>${BRL.format(d.valor)}<br>${N.format(d.despesas)} notas`);
+    });
+    a.addEventListener("mouseleave", esconderTip);
+  });
+}
+
+/* ---------- respostas em um minuto ---------- */
+
+function desenharCartoes() {
+  const s = estatP1(12), p3 = estatP3();
+  const dif = s.presAlto - s.presBaixo;
+  const r1 = dif <= -.02 ? "Em parte, sim." : "Não.";
+  const f1 = dif <= -.02
+    ? `Quem usa ${pct(LIMIAR, 0)} ou mais da cota foi a ${pct(s.presAlto)} das sessões; os demais, a ${pct(s.presBaixo)}.`
+    : `Quem usa ${pct(LIMIAR, 0)} ou mais da cota foi a ${pct(s.presAlto)} das sessões, em média; quem usa menos, a ${pct(s.presBaixo)}.`;
+  $("#cartoes").innerHTML = `
+    <a class="cartao resp" href="#p1"><span class="numero">1</span>
+      <span class="q">Quem gasta quase toda a cota falta mais às sessões?</span>
+      <span class="grande">${r1}</span><span>${f1}</span><span class="mais">Ver a análise →</span></a>
+    <a class="cartao resp" href="#p2"><span class="numero">2</span>
+      <span class="q">Que empresas recebem de muitos deputados no recesso?</span>
+      <span class="grande muted" id="p2-grande">…</span><span class="muted" id="p2-frase">Consultando o banco…</span><span class="mais">Ver a análise →</span></a>
+    <a class="cartao resp" href="#p3"><span class="numero">3</span>
+      <span class="q">Quanto da cota é gasto por lei aprovada?</span>
+      <span class="grande">${mi(p3.porLei)}</span>
+      <span>${mi(p3.gasto)} gastos pelos deputados ÷ ${N.format(p3.leis)} leis aprovadas com um deputado como autor.</span>
+      <span class="mais">Ver a análise →</span></a>`;
+}
+
+/* ---------- pergunta 1 ---------- */
+
+function prepararDeputados() {
+  for (const d of G.deputados) {
+    d.uso = d.cota ? d.gasto / d.cota : null;
+    d.presenca = d.sessoes ? d.presentes / d.sessoes : null;
+    d.porLei = d.leis ? d.gasto / d.leis : null;
+  }
+}
+
+function pearson(xs, ys) {
+  const n = xs.length, mx = xs.reduce((a, b) => a + b) / n, my = ys.reduce((a, b) => a + b) / n;
+  let sxy = 0, sx = 0, sy = 0;
+  for (let i = 0; i < n; i++) { const a = xs[i] - mx, b = ys[i] - my; sxy += a * b; sx += a * a; sy += b * b; }
+  return sxy / Math.sqrt(sx * sy);
+}
+const media = (arr, f) => arr.length ? arr.reduce((s, d) => s + f(d), 0) / arr.length : null;
+
+function estatP1(min) {
+  const ds = G.deputados.filter(d => d.meses >= min && d.uso != null && d.presenca != null);
+  const alto = ds.filter(d => d.uso >= LIMIAR), baixo = ds.filter(d => d.uso < LIMIAR);
+  return {ds, alto, baixo, presAlto: media(alto, d => d.presenca), presBaixo: media(baixo, d => d.presenca),
+          r: ds.length > 2 ? pearson(ds.map(d => d.uso), ds.map(d => d.presenca)) : null};
+}
+
+function desenharP1() {
+  const min = +$("#meses-min").value, s = estatP1(min), {ds, alto, baixo} = s;
+  $("#p1-n").textContent = `${N.format(ds.length)} deputados entram na conta`;
+  if (ds.length < 8 || !alto.length || !baixo.length) {
+    $("#p1-resposta").innerHTML = `<span class="rot">Resposta</span><p>Poucos deputados neste filtro para comparar.</p>`;
+    return;
+  }
+  const dif = s.presAlto - s.presBaixo, r = s.r, ar = Math.abs(r);
+  const forca = ar < .1 ? "praticamente nenhuma" : ar < .3 ? "fraca" : ar < .5 ? "moderada" : "forte";
+  const titulo = dif <= -.02
+    ? `Em parte, sim: quem gasta ${pct(LIMIAR, 0)} ou mais da cota vai um pouco menos às sessões.`
+    : dif >= .02
+      ? `Não. Quem gasta ${pct(LIMIAR, 0)} ou mais da cota até vai um pouco mais às sessões.`
+      : `Não. A presença é praticamente a mesma, gaste o deputado muito ou pouco.`;
+  const rTexto = dec(r, 2).replace("-", "−");
+  $("#p1-resposta").innerHTML = `<span class="rot">Resposta</span><strong>${titulo}</strong>
+    <p>Os ${N.format(alto.length)} deputados que usaram ${pct(LIMIAR, 0)} ou mais da cota foram, em média, a
+    <b>${pct(s.presAlto)}</b> das sessões do Plenário. Os ${N.format(baixo.length)} que usaram menos foram a
+    <b>${pct(s.presBaixo)}</b>. A correlação entre as duas medidas é de ${rTexto}, uma relação ${forca}
+    (a escala vai de −1 a 1, e perto de 0 quer dizer que uma coisa não acompanha a outra).</p>`;
+
+  const corA = "var(--s2)", corB = "var(--s1)";
+  const linha = (cor, nome, qtd, v) => `<div class="grupo">
+      <span class="nome"><i style="background:${cor}"></i><span>${nome}<br><small>${N.format(qtd)} deputados</small></span></span>
+      <span class="pct">${pct(v)}</span>
+      <span class="trilho"><b style="width:${v * 100}%; background:${cor}"></b></span></div>`;
+  $("#comparacao").innerHTML =
+    linha(corA, `Usaram ${pct(LIMIAR, 0)} ou mais da cota`, alto.length, s.presAlto) +
+    linha(corB, `Usaram menos de ${pct(LIMIAR, 0)}`, baixo.length, s.presBaixo) +
+    `<div class="escala"><span>0%</span><span>50%</span><span>100% das sessões</span></div>`;
+  $("#comp-nota").textContent = `Diferença: ${dec(Math.abs(dif) * 100)} pontos percentuais ` +
+    `${dif >= 0 ? "a favor de quem gasta mais" : "a favor de quem gasta menos"}. ` +
+    `A presença no Plenário é alta para quase todo mundo, por isso os dois grupos ficam perto.`;
+  $("#legenda-disp").innerHTML = `<span><i class="bola" style="background:${corA}"></i>usou ${pct(LIMIAR, 0)} ou mais da cota</span>
+    <span><i class="bola" style="background:${corB}"></i>usou menos</span><span>linha tracejada: ${pct(LIMIAR, 0)} da cota</span>`;
+
+  const ord = [...ds].sort((a, b) => a.uso - b.uso), q = Math.floor(ord.length / 4);
+  const faixas = [0, 1, 2, 3].map(k => ord.slice(k * q, k === 3 ? undefined : (k + 1) * q));
+  const nomes = ["Usam menos a cota", "Abaixo da média", "Acima da média", "Usam mais a cota"];
+  $("#quartis").innerHTML = `<thead><tr><th>Grupo</th><th class="n">Deputados</th><th class="n">Uso da cota</th><th class="n">Presença média</th></tr></thead><tbody>` +
+    faixas.map((f, k) => `<tr><td>${nomes[k]}<span class="sub">de ${pct(f[0].uso, 0)} a ${pct(f[f.length - 1].uso, 0)} da cota</span></td>
+      <td class="n">${f.length}</td><td class="n">${pct(media(f, d => d.uso))}</td>
+      <td class="n"><span class="mini" style="width:${media(f, d => d.presenca) * 60}px"></span>${pct(media(f, d => d.presenca))}</td></tr>`).join("") + "</tbody>";
+
+  graficoDispersao(ds, corA, corB);
+}
+
+function graficoDispersao(ds, corA, corB) {
+  const el = $("#dispersao");
+  const W = Math.max(el.clientWidth, 280), H = 320, m = {l: 50, r: 12, t: 12, b: 42};
+  const iw = W - m.l - m.r, ih = H - m.t - m.b;
+  const xmax = Math.max(1.1, Math.ceil(Math.max(...ds.map(d => d.uso)) * 10) / 10);
+  const ymin = Math.min(.4, Math.floor(Math.min(...ds.map(d => d.presenca)) * 10) / 10);
+  const x = v => m.l + v / xmax * iw, y = v => m.t + ih - (v - ymin) / (1 - ymin) * ih;
+  let svg = "";
+  const passoX = iw < 360 ? .4 : .2;
+  for (let v = 0; v <= xmax + 1e-9; v += passoX) {
+    svg += `<line x1="${x(v)}" x2="${x(v)}" y1="${m.t}" y2="${m.t + ih}" stroke="${v ? "var(--line)" : "var(--axis)"}"/>`;
+    svg += `<text x="${x(v)}" y="${m.t + ih + 16}" text-anchor="middle">${Math.round(v * 100)}%</text>`;
+  }
+  for (let v = ymin; v <= 1 + 1e-9; v += .1) {
+    svg += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}" stroke="${Math.abs(v - ymin) < 1e-9 ? "var(--axis)" : "var(--line)"}"/>`;
+    svg += `<text x="${m.l - 8}" y="${y(v) + 4}" text-anchor="end">${Math.round(v * 100)}%</text>`;
+  }
+  svg += `<line x1="${x(LIMIAR)}" x2="${x(LIMIAR)}" y1="${m.t}" y2="${m.t + ih}" stroke="var(--fg)" stroke-opacity=".55" stroke-dasharray="5 4"/>`;
+  svg += `<text x="${m.l + iw / 2}" y="${H - 4}" text-anchor="middle">quanto da cota usou →</text>`;
+  svg += `<text transform="translate(12 ${m.t + ih / 2}) rotate(-90)" text-anchor="middle">presença nas sessões →</text>`;
+  ds.forEach((d, i) => {
+    svg += `<circle data-i="${i}" cx="${x(d.uso)}" cy="${y(d.presenca)}" r="4" fill="${d.uso >= LIMIAR ? corA : corB}"
+      fill-opacity=".75" stroke="var(--surface)" stroke-width="1"/>`;
+  });
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Uso da cota e presença de cada deputado">${svg}</svg>`;
+  const svgEl = el.querySelector("svg"), pts = ds.map(d => [x(d.uso), y(d.presenca)]);
+  let ativo = null;
+  const soltar = () => { if (ativo) { ativo.setAttribute("r", 4); ativo.setAttribute("fill-opacity", ".75"); ativo = null; } };
+  svgEl.addEventListener("mousemove", ev => {
+    const b = svgEl.getBoundingClientRect(), k = W / b.width;
+    const px = (ev.clientX - b.left) * k, py = (ev.clientY - b.top) * k;
+    let melhor = -1, dist = (14 * k) ** 2;
+    pts.forEach(([a, c], i) => { const dd = (a - px) ** 2 + (c - py) ** 2; if (dd < dist) { dist = dd; melhor = i; } });
+    soltar();
+    if (melhor < 0) return esconderTip();
+    ativo = svgEl.querySelector(`circle[data-i="${melhor}"]`);
+    ativo.setAttribute("r", 6.5); ativo.setAttribute("fill-opacity", "1");
+    const d = ds[melhor];
+    mostrarTip(ev, `<b>${esc(d.nome)}</b>${esc(d.partido || "sem partido")}-${esc(d.uf)} · ${d.meses} meses de mandato<br>
+      Usou ${pct(d.uso)} da cota (${BRL.format(d.gasto)})<br>Foi a ${pct(d.presenca)} das sessões (${d.presentes} de ${d.sessoes})`);
+  });
+  svgEl.addEventListener("mouseleave", () => { esconderTip(); soltar(); });
+}
+
+$("#meses-min").addEventListener("change", desenharP1);
+
+/* ---------- pergunta 2 ---------- */
+
+function preencherCategorias() {
+  $("#categoria").innerHTML = '<option value="">Todos</option>' + [...G.categorias]
+    .sort((a, b) => a.descricao.localeCompare(b.descricao, "pt-BR"))
+    .map(c => `<option value="${esc(c.descricao)}">${esc(rotuloCategoria(c.descricao))}</option>`).join("");
+  $("#p2-esperado").innerHTML = `<b>${pct(fracaoRecesso, 0)}</b> dos dias do período são recesso. Se uma empresa recebe por igual
+    o ano todo, cerca de ${pct(fracaoRecesso, 0)} do valor cai no recesso. Bem acima disso chama atenção.`;
+  $("#p2-legenda").innerHTML = `Na coluna “Parte paga no recesso”, o traço vertical marca os ${pct(fracaoRecesso, 0)} esperados.
+    <span class="alerta">▲ acima do esperado</span> aparece quando a empresa recebeu no recesso mais que o dobro disso.
+    Ficam de fora os códigos internos da Câmara no lugar do CNPJ (celular funcional, ramal).`;
+}
+
+const DICAS = {
+  recesso: "Empresas que mais deputados diferentes pagaram durante o recesso. São serviços contínuos, como telefone, combustível e transporte: o escritório do deputado não para no recesso.",
+  concentracao: "Empresas que receberam de pelo menos 5 deputados no recesso, ordenadas pela parte do valor paga no recesso. Aqui estão os casos fora da curva, que pedem um olhar mais de perto. Concentrar não prova irregularidade: pode ser um posto em cidade turística, por exemplo.",
+  total: "Empresas que mais deputados diferentes pagaram no período inteiro, para comparar com o recesso.",
+};
+
+let pedidoForn = 0;
+async function carregarFornecedores() {
+  const id = ++pedidoForn, cat = $("#categoria").value;
+  $("#p2-status").textContent = "Consultando o banco…";
+  $("#p2-dica").textContent = DICAS[ordemForn];
+  let lista;
+  try { lista = await api(`/api/fornecedores?categoria=${encodeURIComponent(cat)}&ordem=${ordemForn}`); }
+  catch (err) { $("#p2-status").textContent = err.message; return; }
+  if (id !== pedidoForn) return;
+  $("#p2-status").textContent = "";
+  const tabela = $("#fornecedores");
+  if (!lista.length) { tabela.innerHTML = '<tbody><tr><td>Nenhuma empresa neste filtro.</td></tr></tbody>'; return; }
+  const maxDep = Math.max(...lista.map(f => f.dep_recesso), 1);
+  tabela.innerHTML = `<thead><tr><th>#</th><th>Empresa</th><th class="n">Deputados que pagaram no recesso</th>
+    <th class="n">Partidos desses deputados</th><th class="n">Deputados no ano todo</th>
+    <th class="n">Valor no recesso</th><th class="n">Parte paga no recesso</th></tr></thead><tbody>` +
+    lista.map((f, i) => {
+      const parte = f.valor ? f.valor_recesso / f.valor : 0, acima = fracaoRecesso && parte > 2 * fracaoRecesso;
+      return `<tr><td class="muted num">${i + 1}</td>
+        <td>${esc(f.nome)}<span class="sub">${esc(rotuloCategoria(f.categoria))} · ${formatarDoc(f.cnpj)}</span></td>
+        <td class="n"><span class="mini" style="width:${f.dep_recesso / maxDep * 60}px"></span>${N.format(f.dep_recesso)}</td>
+        <td class="n">${N.format(f.partidos)}</td>
+        <td class="n">${N.format(f.deputados)}</td>
+        <td class="n">${BRL.format(f.valor_recesso)}<span class="sub">de ${BRL.format(f.valor)}</span></td>
+        <td class="n"><span class="medidor${acima ? " acima" : ""}"><span class="t"><b style="width:${Math.min(1, parte) * 100}%"></b>
+          <i style="left:${fracaoRecesso * 100}%"></i></span>${pct(parte, 0)}</span>${acima ? '<span class="marca">▲ acima do esperado</span>' : ""}</td></tr>`;
+    }).join("") + "</tbody>";
+}
+
+async function respostaP2() {
+  let topo, conc;
+  try {
+    [topo, conc] = await Promise.all([api("/api/fornecedores?categoria=&ordem=recesso"),
+                                      api("/api/fornecedores?categoria=&ordem=concentracao")]);
+  } catch { return; }
+  if (!topo.length) return;
+  const a = topo[0], nomeCurto = s => esc(s.replace(/\s+(S\.?A\.?|LTDA\.?|EIRELI|EPP|ME)\b.*$/i, "").trim());
+  const fora = conc.filter(f => f.valor && f.valor_recesso / f.valor > 2 * fracaoRecesso);
+  const cats = {};
+  for (const f of topo.slice(0, 20)) { const c = categoriaCurta(f.categoria); cats[c] = (cats[c] || 0) + 1; }
+  const principais = Object.entries(cats).sort((x, y) => y[1] - x[1]).slice(0, 3).map(([c]) => c);
+  const lista = principais.length > 1 ? principais.slice(0, -1).join(", ") + " e " + principais.at(-1) : principais[0];
+  $("#p2-resposta").innerHTML = `<span class="rot">Resposta</span>
+    <strong>No topo estão serviços do dia a dia (${lista}), que atendem deputados de quase todos os partidos.</strong>
+    <p>A campeã é <b>${nomeCurto(a.nome)}</b>: ${N.format(a.dep_recesso)} deputados de ${N.format(a.partidos)} partidos pagaram
+    a ela no recesso. Isso é esperado, porque esses serviços não param nas férias do Congresso, e para eles só uns
+    ${pct(a.valor_recesso / a.valor, 0)} do valor caem no recesso, perto dos ${pct(fracaoRecesso, 0)} esperados.
+    O que chama atenção são as ${N.format(fora.length)} empresas que recebem de 5 deputados ou mais e concentram no recesso
+    mais que o dobro do esperado${fora.length ? `, como <b>${nomeCurto(fora[0].nome)}</b> (${pct(fora[0].valor_recesso / fora[0].valor, 0)} do valor no recesso)` : ""}.
+    Veja a lista em “Concentram mais no recesso”.</p>`;
+  $("#p2-grande").className = "grande";
+  $("#p2-grande").textContent = "Serviços do dia a dia";
+  $("#p2-frase").className = "";
+  $("#p2-frase").innerHTML = `${lista.charAt(0).toUpperCase() + lista.slice(1)} lideram (${nomeCurto(a.nome)}: ${N.format(a.dep_recesso)}
+    deputados de ${N.format(a.partidos)} partidos). Pedem atenção ${N.format(fora.length)} empresas que concentram no recesso
+    mais que o dobro do normal.`;
+}
+
+function categoriaCurta(s) {
+  const t = s.toUpperCase();
+  if (t.includes("COMBUST")) return "combustível";
+  if (t.includes("TELEFON")) return "telefonia";
+  if (t.includes("PASSAGE") || t.includes("BILHETE")) return "passagens";
+  if (t.includes("TÁXI") || t.includes("TAXI")) return "táxi e pedágio";
+  if (t.includes("ESCRIT")) return "escritório";
+  if (t.includes("VEÍCULO") || t.includes("VEICULO")) return "aluguel de carro";
+  if (t.includes("DIVULGA")) return "divulgação";
+  if (t.includes("HOSPEDAGEM")) return "hospedagem";
+  if (t.includes("ALIMENTA")) return "alimentação";
+  return rotuloCategoria(s).toLowerCase();
+}
+
+function formatarDoc(s) {
+  return s.length === 14 ? s.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, "$1.$2.$3/$4-$5")
+                         : s.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4");
+}
+
+$("#categoria").addEventListener("change", carregarFornecedores);
+$("#ordem-forn").addEventListener("click", ev => {
+  const b = ev.target.closest("button");
+  if (!b) return;
+  ordemForn = b.dataset.ordem;
+  $("#ordem-forn").querySelectorAll("button").forEach(o => o.setAttribute("aria-pressed", String(o === b)));
+  carregarFornecedores();
+});
+
+/* ---------- pergunta 3 ---------- */
+
+function estatP3() {
+  const ds = G.deputados, gasto = ds.reduce((s, d) => s + d.gasto, 0), leis = G.resumo.leis;
+  return {ds, gasto, leis, porLei: leis ? gasto / leis : null};
+}
+
+function desenharP3() {
+  const {ds, gasto, leis, porLei} = estatP3(), r = G.resumo;
+  const autores = ds.filter(d => d.leis > 0), semLei = ds.filter(d => d.leis === 0);
+  const gastoSem = semLei.reduce((s, d) => s + d.gasto, 0);
+  const anos = (() => { const a = r.ate, meses = (Math.floor(a / 100) - 2023) * 12 + (a % 100) - 1; return meses / 12; })();
+  $("#p3-resposta").innerHTML = `<span class="rot">Resposta</span>
+    <strong>Em média, ${mi(porLei)} de cota para cada lei aprovada.</strong>
+    <p>Em cerca de ${dec(anos)} anos de legislatura, os deputados gastaram ${mi(gasto)} da cota, e ${N.format(leis)} propostas
+    assinadas por deputados viraram lei. ${N.format(semLei.length)} dos ${N.format(ds.length)} deputados
+    (${pct(semLei.length / ds.length, 0)}) não aprovaram nenhuma lei como autores no período.</p>`;
+  $("#conta").innerHTML = `
+    <div class="termo"><strong>${mi(gasto)}</strong><span>gastos da cota pelos ${N.format(ds.length)} deputados</span></div>
+    <span class="op" aria-hidden="true">÷</span>
+    <div class="termo"><strong>${N.format(leis)} leis</strong><span>PL, PLP e PEC aprovados com ao menos um deputado como autor
+      (de ${N.format(r.leis_todas)} aprovados no total)</span></div>
+    <span class="op" aria-hidden="true">=</span>
+    <div class="termo final"><strong>${mi(porLei)}</strong><span>de cota por lei aprovada</span></div>`;
+  $("#p3-tiles").innerHTML = [
+    [`${N.format(autores.length)}`, `deputados aprovaram ao menos uma lei como autor (${pct(autores.length / ds.length, 0)})`],
+    [`${N.format(semLei.length)}`, "deputados não aprovaram nenhuma"],
+    [mi(gastoSem), `foi o gasto de quem não aprovou nenhuma lei (${pct(gastoSem / gasto, 0)} do total)`],
+  ].map(([v, t]) => `<div class="tile"><strong>${v}</strong><span>${t}</span></div>`).join("");
+
+  const faixas = [0, 1, 2, 3, 4].map(k => ({rotulo: k === 0 ? "nenhuma lei" : k === 1 ? "1 lei" : `${k} leis`, valor: ds.filter(d => d.leis === k).length}));
+  faixas.push({rotulo: "5 ou mais", valor: ds.filter(d => d.leis >= 5).length});
+  barrasHTML($("#dist-leis"), faixas, v => `${N.format(v)} dep.`);
+
+  const menores = ds.filter(d => d.porLei != null && d.meses >= 12).sort((a, b) => a.porLei - b.porLei).slice(0, 10);
+  barrasHTML($("#custo-lei"), menores.map(d => ({rotulo: `${d.nome} (${d.partido || "?"}-${d.uf})`, valor: d.porLei, d})),
+    (v, i) => `${mil(v)} · ${i.d.leis} ${i.d.leis === 1 ? "lei" : "leis"}`);
+}
+
+/* ---------- tabela de deputados ---------- */
+
+const COLUNAS = [
+  {chave: "nome", rotulo: "Deputado", texto: true},
+  {chave: "meses", rotulo: "Meses de mandato", fmt: d => d.meses},
+  {chave: "gasto", rotulo: "Gasto da cota", fmt: d => BRL.format(d.gasto)},
+  {chave: "uso", rotulo: "Uso da cota", fmt: d => d.uso >= LIMIAR ? `<span class="ponto-s2" title="${pct(LIMIAR, 0)} ou mais da cota"></span>${pct(d.uso)}` : pct(d.uso)},
+  {chave: "presenca", rotulo: "Presença no Plenário", fmt: d => `${pct(d.presenca)}<span class="sub">${d.presentes} de ${d.sessoes}</span>`},
+  {chave: "eventos", rotulo: "Eventos (todos)", fmt: d => N.format(d.eventos)},
+  {chave: "leis", rotulo: "Leis aprovadas", fmt: d => d.leis},
+  {chave: "porLei", rotulo: "Gasto por lei", fmt: d => d.porLei == null ? "–" : BRL.format(d.porLei)},
+];
+
+function desenharTabela() {
+  const sem = s => s.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
+  const termo = sem($("#busca").value.trim());
+  const base = G.deputados.filter(d => !termo || sem(`${d.nome} ${d.partido || ""} ${d.uf}`).includes(termo));
+  const {chave, desc} = ordemDep, col = COLUNAS.find(c => c.chave === chave);
+  base.sort((a, b) => {
+    const va = a[chave], vb = b[chave];
+    if (va == null && vb == null) return 0;
+    if (va == null) return 1;
+    if (vb == null) return -1;
+    const c = col.texto ? va.localeCompare(vb, "pt-BR") : va - vb;
+    return desc ? -c : c;
+  });
+  $("#busca-n").textContent = `${N.format(base.length)} de ${N.format(G.deputados.length)} deputados`;
+  $("#tabela-deputados").innerHTML = "<thead><tr>" + COLUNAS.map(c =>
+    `<th class="${c.texto ? "" : "n"}" aria-sort="${c.chave === chave ? (desc ? "descending" : "ascending") : "none"}">
+      <button type="button" data-chave="${c.chave}">${c.rotulo}</button></th>`).join("") + "</tr></thead><tbody>" +
+    base.map(d => "<tr>" + COLUNAS.map(c => c.texto
+      ? `<td>${esc(d.nome)}<span class="sub">${esc(d.partido || "sem partido")}-${esc(d.uf)}</span></td>`
+      : `<td class="n">${c.fmt(d)}</td>`).join("") + "</tr>").join("") + "</tbody>";
+}
+
+$("#tabela-deputados").addEventListener("click", ev => {
+  const b = ev.target.closest("button[data-chave]");
+  if (!b) return;
+  const chave = b.dataset.chave;
+  ordemDep = ordemDep.chave === chave ? {chave, desc: !ordemDep.desc}
+                                      : {chave, desc: !COLUNAS.find(c => c.chave === chave).texto};
+  desenharTabela();
+});
+$("#busca").addEventListener("input", desenharTabela);
+
+/* ---------- navegação ---------- */
+
+function vigiarNavegacao() {
+  const links = [...document.querySelectorAll("nav.abas a")];
+  const obs = new IntersectionObserver(entradas => {
+    for (const e of entradas) if (e.isIntersecting) {
+      links.forEach(a => a.setAttribute("aria-current", String(a.getAttribute("href") === "#" + e.target.id)));
+      const ativo = links.find(a => a.getAttribute("href") === "#" + e.target.id), ul = ativo?.closest("ul");
+      if (ul && (ativo.offsetLeft < ul.scrollLeft || ativo.offsetLeft + ativo.offsetWidth > ul.scrollLeft + ul.clientWidth))
+        ul.scrollLeft = ativo.offsetLeft - 16;
+    }
+  }, {rootMargin: "-30% 0px -60% 0px"});
+  document.querySelectorAll("main > section").forEach(s => obs.observe(s));
+}
+
+let espera;
+addEventListener("resize", () => {
+  clearTimeout(espera);
+  espera = setTimeout(() => { if (G && !$("#painel").hidden) { graficoMensal(); desenharP1(); } }, 150);
+});
+
+iniciar();
+</script>
+</body>
+</html>

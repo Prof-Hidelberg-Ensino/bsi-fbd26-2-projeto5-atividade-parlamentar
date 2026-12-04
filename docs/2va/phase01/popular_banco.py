@@ -199,30 +199,31 @@ def carregar_apoio(banco):
 
 # Índices para as consultas de análise; não fazem parte do modelo.
 INDICES = """
-CREATE INDEX ix_despesa_deputado    ON Despesa (idDeputado);
-CREATE INDEX ix_despesa_fornecedor  ON Despesa (cnpjCPF);
-CREATE INDEX ix_despesa_emissao     ON Despesa (dataEmissao);
-CREATE INDEX ix_presenca_deputado   ON Presenca_Evento (idDeputado);
-CREATE INDEX ix_membro_deputado     ON Membro_Orgao (idDeputado);
-CREATE INDEX ix_evento_orgao_orgao  ON Evento_Orgao (idOrgao);
-CREATE INDEX ix_autoria_deputado    ON Autoria (idDeputado);
+CREATE INDEX ix_despesa_deputado    ON despesa (id_deputado);
+CREATE INDEX ix_despesa_fornecedor  ON despesa (cnpj_cpf);
+CREATE INDEX ix_despesa_emissao     ON despesa (data_emissao);
+CREATE INDEX ix_presenca_deputado   ON presenca_evento (id_deputado);
+CREATE INDEX ix_membro_deputado     ON membro_orgao (id_deputado);
+CREATE INDEX ix_evento_orgao_orgao  ON evento_orgao (id_orgao);
+CREATE INDEX ix_autoria_deputado    ON autoria (id_deputado);
 """
 
 # Ordem de execução: tabelas referenciadas antes das que as referenciam.
+# As colunas das tabelas de apoio (stg_*) têm os nomes dos campos do JSON.
 CARGA = [
     ("Deputado", """
         -- id vem do final da URI; CPF vem do complemento (só os 647 da 57ª legislatura).
-        INSERT INTO Deputado (idDeputado, nome, nomeCivil, cpf)
+        INSERT INTO deputado (id_deputado, nome, nome_civil, cpf)
         SELECT id_da_uri(d.uri), NULLIF(d.nome, ''), NULLIF(d.nomeCivil, ''), so_digitos(dd.cpf)
         FROM stg_deputado d
         LEFT JOIN stg_deputado_detalhe dd ON dd.id::INTEGER = id_da_uri(d.uri)
     """),
     ("Partido", """
         -- Partidos do histórico, com a sigla do registro mais recente de cada um.
-        INSERT INTO Partido (idPartido, siglaPartido)
-        SELECT idPartido, siglaPartido
+        INSERT INTO partido (id_partido, sigla_partido)
+        SELECT id_partido, siglaPartido
         FROM (
-            SELECT id_da_uri(uriPartido) AS idPartido, siglaPartido,
+            SELECT id_da_uri(uriPartido) AS id_partido, siglaPartido,
                    ROW_NUMBER() OVER (PARTITION BY id_da_uri(uriPartido)
                                       ORDER BY dataHora::TIMESTAMP DESC) AS n
             FROM stg_historico
@@ -232,7 +233,7 @@ CARGA = [
     """),
     ("Fornecedor", """
         -- Documento só com dígitos (11 = CPF, 14 = CNPJ); o nome é o mais frequente nas despesas.
-        INSERT INTO Fornecedor (cnpjCPF, nomeFornecedor)
+        INSERT INTO fornecedor (cnpj_cpf, nome_fornecedor)
         SELECT doc, nome
         FROM (
             SELECT doc, nome,
@@ -248,35 +249,36 @@ CARGA = [
         WHERE n = 1
     """),
     ("Despesa", """
-        -- idDespesa é gerado pelo banco, na ordem de arquivo e linha.
+        -- id_despesa é gerado pelo banco, na ordem de arquivo e linha.
         -- Deputado pelo CPF e fornecedor pelo documento; sem correspondência, a FK fica nula.
         -- Glosa vazia (2.852, quase todas complementação de auxílio-moradia) vira 0, o padrão do esquema.
-        INSERT INTO Despesa (idDocumento, numeroDocumento, tipoDocumento, dataEmissao, mes, ano,
-                             numeroSubCota, descricao, valorDocumento, valorGlosa, valorLiquido,
-                             parcela, urlDocumento, idDeputado, cnpjCPF)
+        INSERT INTO despesa (id_documento, numero_documento, tipo_documento, data_emissao, mes, ano,
+                             numero_sub_cota, descricao, valor_documento, valor_glosa, valor_liquido,
+                             parcela, url_documento, id_deputado, cnpj_cpf)
         SELECT NULLIF(s.idDocumento, '0')::BIGINT, NULLIF(s.numero, ''), NULLIF(s.tipoDocumento, ''),
                NULLIF(s.dataEmissao, '')::TIMESTAMP, s.mes::INTEGER, s.ano::INTEGER,
                s.numeroSubCota::INTEGER, NULLIF(s.descricao, ''),
                NULLIF(s.valorDocumento, '')::NUMERIC, COALESCE(NULLIF(s.valorGlosa, '')::NUMERIC, 0),
                s.valorLiquido::NUMERIC, s.parcela::INTEGER, NULLIF(s.urlDocumento, ''),
-               d.idDeputado, f.cnpjCPF
+               d.id_deputado, f.cnpj_cpf
         FROM stg_despesa s
-        LEFT JOIN Deputado d ON d.cpf = so_digitos(s.cpf)
-        LEFT JOIN Fornecedor f ON f.cnpjCPF = so_digitos(s.cnpjCPF)
+        LEFT JOIN deputado d ON d.cpf = so_digitos(s.cpf)
+        LEFT JOIN fornecedor f ON f.cnpj_cpf = so_digitos(s.cnpjCPF)
         ORDER BY s.arquivo COLLATE "C", s.linha
     """),
     ("Proposicao", """
         -- Se a mesma proposição vier em mais de um arquivo, fica o status mais recente.
-        INSERT INTO Proposicao (idProposicao, siglaTipo, numero, ano, ementa, dataApresentacao,
-                                idSituacao, descricaoSituacao, dataUltimoStatus)
-        SELECT id, siglaTipo, numero, ano, ementa, dataApresentacao, idSituacao, descricaoSituacao, dataStatus
+        INSERT INTO proposicao (id_proposicao, sigla_tipo, numero, ano, ementa, data_apresentacao,
+                                id_situacao, descricao_situacao, data_ultimo_status)
+        SELECT id, sigla_tipo, numero, ano, ementa, data_apresentacao, id_situacao,
+               descricao_situacao, data_status
         FROM (
-            SELECT id::INTEGER AS id, NULLIF(siglaTipo, '') AS siglaTipo, numero::INTEGER AS numero,
+            SELECT id::INTEGER AS id, NULLIF(siglaTipo, '') AS sigla_tipo, numero::INTEGER AS numero,
                    ano::INTEGER AS ano, NULLIF(ementa, '') AS ementa,
-                   NULLIF(dataApresentacao, '')::TIMESTAMP AS dataApresentacao,
-                   NULLIF(ultimoStatus_idSituacao, '')::INTEGER AS idSituacao,
-                   NULLIF(ultimoStatus_descricaoSituacao, '') AS descricaoSituacao,
-                   NULLIF(ultimoStatus_data, '')::TIMESTAMP AS dataStatus,
+                   NULLIF(dataApresentacao, '')::TIMESTAMP AS data_apresentacao,
+                   NULLIF(ultimoStatus_idSituacao, '')::INTEGER AS id_situacao,
+                   NULLIF(ultimoStatus_descricaoSituacao, '') AS descricao_situacao,
+                   NULLIF(ultimoStatus_data, '')::TIMESTAMP AS data_status,
                    ROW_NUMBER() OVER (PARTITION BY id::INTEGER
                                       ORDER BY NULLIF(ultimoStatus_data, '')::TIMESTAMP DESC NULLS LAST) AS n
             FROM stg_proposicao
@@ -284,60 +286,60 @@ CARGA = [
         WHERE n = 1
     """),
     ("Orgao", """
-        INSERT INTO Orgao (idOrgao, sigla, nome, codTipoOrgao, tipoOrgao)
+        INSERT INTO orgao (id_orgao, sigla, nome, cod_tipo_orgao, tipo_orgao)
         SELECT id_da_uri(uri), NULLIF(sigla, ''), NULLIF(nome, ''), codTipoOrgao::INTEGER,
                NULLIF(tipoOrgao, '')
         FROM stg_orgao
     """),
     ("Evento", """
-        INSERT INTO Evento (idEvento, descricao, descricaoTipo, situacao, dataHoraInicio, dataHoraFim)
+        INSERT INTO evento (id_evento, descricao, descricao_tipo, situacao, data_hora_inicio, data_hora_fim)
         SELECT id::INTEGER, NULLIF(descricao, ''), NULLIF(descricaoTipo, ''), NULLIF(situacao, ''),
                NULLIF(dataHoraInicio, '')::TIMESTAMP, NULLIF(dataHoraFim, '')::TIMESTAMP
         FROM stg_evento
     """),
     ("Teto_CEAP", """
-        INSERT INTO Teto_CEAP (siglaUF, vigenciaInicio, valorMensal, origemValor)
+        INSERT INTO teto_ceap (sigla_uf, vigencia_inicio, valor_mensal, origem_valor)
         SELECT siglaUF, vigenciaInicio::DATE, valorMensal::NUMERIC, NULLIF(origemValor, '')
         FROM stg_teto
     """),
     ("Periodo_Recesso", """
-        INSERT INTO Periodo_Recesso (dataInicio, dataFim, ano)
+        INSERT INTO periodo_recesso (data_inicio, data_fim, ano)
         SELECT dataInicio::DATE, dataFim::DATE, ano::INTEGER
         FROM stg_recesso
     """),
     ("Mandato", """
         -- Legislatura 57. Cada Entrada abre um mandato; a primeira Saída antes da próxima
         -- Entrada o fecha. Saídas seguidas (licenças renovadas) não abrem novos períodos.
-        INSERT INTO Mandato (idDeputado, dataInicio, dataFim, siglaUF)
+        INSERT INTO mandato (id_deputado, data_inicio, data_fim, sigla_uf)
         WITH movimento AS (
-            SELECT idDeputado::INTEGER AS idDeputado, dataHora::TIMESTAMP AS dataHora, siglaUf,
+            SELECT idDeputado::INTEGER AS id_deputado, dataHora::TIMESTAMP AS data_hora, siglaUf,
                    CASE WHEN descricaoStatus LIKE '%Entrada%' THEN 'E' ELSE 'S' END AS tipo
             FROM stg_historico
             WHERE idLegislatura::INTEGER = 57
               AND (descricaoStatus LIKE '%Entrada%' OR descricaoStatus LIKE '%Saída%')
         ),
         entrada AS (
-            SELECT idDeputado, dataHora, siglaUf,
-                   LEAD(dataHora) OVER (PARTITION BY idDeputado ORDER BY dataHora) AS proximaEntrada
+            SELECT id_deputado, data_hora, siglaUf,
+                   LEAD(data_hora) OVER (PARTITION BY id_deputado ORDER BY data_hora) AS proxima_entrada
             FROM movimento
             WHERE tipo = 'E'
         )
-        SELECT e.idDeputado, e.dataHora,
-               (SELECT MIN(s.dataHora) FROM movimento s
-                WHERE s.tipo = 'S' AND s.idDeputado = e.idDeputado AND s.dataHora > e.dataHora
-                  AND (e.proximaEntrada IS NULL OR s.dataHora < e.proximaEntrada)),
+        SELECT e.id_deputado, e.data_hora,
+               (SELECT MIN(s.data_hora) FROM movimento s
+                WHERE s.tipo = 'S' AND s.id_deputado = e.id_deputado AND s.data_hora > e.data_hora
+                  AND (e.proxima_entrada IS NULL OR s.data_hora < e.proxima_entrada)),
                NULLIF(e.siglaUf, '')
         FROM entrada e
-        WHERE e.idDeputado IN (SELECT idDeputado FROM Deputado)
+        WHERE e.id_deputado IN (SELECT id_deputado FROM deputado)
     """),
     ("Filiacao_Partidaria", """
         -- Legislatura 57: partido no início da legislatura mais cada alteração de partido.
         -- Registros seguidos com o mesmo partido são o mesmo fato e entram uma vez.
         -- A filiação termina quando começa a seguinte.
-        INSERT INTO Filiacao_Partidaria (idDeputado, dataInicio, dataFim, siglaPartidoEpoca, idPartido)
+        INSERT INTO filiacao_partidaria (id_deputado, data_inicio, data_fim, sigla_partido_epoca, id_partido)
         WITH filiacao AS (
-            SELECT idDeputado::INTEGER AS idDeputado, dataHora::TIMESTAMP AS dataHora, siglaPartido,
-                   id_da_uri(uriPartido) AS idPartido
+            SELECT idDeputado::INTEGER AS id_deputado, dataHora::TIMESTAMP AS data_hora, siglaPartido,
+                   id_da_uri(uriPartido) AS id_partido
             FROM stg_historico
             WHERE idLegislatura::INTEGER = 57
               AND NULLIF(uriPartido, '') IS NOT NULL
@@ -345,57 +347,57 @@ CARGA = [
                    OR descricaoStatus LIKE '%Alteração de partido%')
         ),
         ordenada AS (
-            SELECT *, LAG(idPartido) OVER (PARTITION BY idDeputado ORDER BY dataHora) AS anterior
+            SELECT *, LAG(id_partido) OVER (PARTITION BY id_deputado ORDER BY data_hora) AS anterior
             FROM filiacao
         ),
         unica AS (
-            SELECT * FROM ordenada WHERE anterior IS NULL OR anterior <> idPartido
+            SELECT * FROM ordenada WHERE anterior IS NULL OR anterior <> id_partido
         )
-        SELECT idDeputado, dataHora,
-               LEAD(dataHora) OVER (PARTITION BY idDeputado ORDER BY dataHora),
-               siglaPartido, idPartido
+        SELECT id_deputado, data_hora,
+               LEAD(data_hora) OVER (PARTITION BY id_deputado ORDER BY data_hora),
+               siglaPartido, id_partido
         FROM unica
-        WHERE idDeputado IN (SELECT idDeputado FROM Deputado)
+        WHERE id_deputado IN (SELECT id_deputado FROM deputado)
     """),
     ("Presenca_Evento", """
         -- Ficam de fora presenças em eventos que não estão em eventos-YYYY.json.
-        INSERT INTO Presenca_Evento (idEvento, idDeputado)
+        INSERT INTO presenca_evento (id_evento, id_deputado)
         SELECT DISTINCT idEvento::INTEGER, idDeputado::INTEGER
         FROM stg_presenca
-        WHERE idEvento::INTEGER IN (SELECT idEvento FROM Evento)
-          AND idDeputado::INTEGER IN (SELECT idDeputado FROM Deputado)
+        WHERE idEvento::INTEGER IN (SELECT id_evento FROM evento)
+          AND idDeputado::INTEGER IN (SELECT id_deputado FROM deputado)
     """),
     ("Membro_Orgao", """
         -- Ficam de fora órgãos ausentes de orgaos.json. Quando o mesmo vínculo aparece
         -- aberto e fechado, fica a data de fim informada.
-        INSERT INTO Membro_Orgao (idOrgao, idDeputado, cargo, dataInicio, dataFim)
-        SELECT idOrgao, idDeputado, cargo, dataInicio, MAX(dataFim)
+        INSERT INTO membro_orgao (id_orgao, id_deputado, cargo, data_inicio, data_fim)
+        SELECT id_orgao, id_deputado, cargo, data_inicio, MAX(data_fim)
         FROM (
-            SELECT id_da_uri(uriOrgao) AS idOrgao, id_da_uri(uriDeputado) AS idDeputado,
-                   cargo, dataInicio::DATE AS dataInicio, NULLIF(dataFim, '')::DATE AS dataFim
+            SELECT id_da_uri(uriOrgao) AS id_orgao, id_da_uri(uriDeputado) AS id_deputado,
+                   cargo, dataInicio::DATE AS data_inicio, NULLIF(dataFim, '')::DATE AS data_fim
             FROM stg_membro_orgao
         ) m
-        WHERE idOrgao IN (SELECT idOrgao FROM Orgao)
-          AND idDeputado IN (SELECT idDeputado FROM Deputado)
-        GROUP BY idOrgao, idDeputado, cargo, dataInicio
+        WHERE id_orgao IN (SELECT id_orgao FROM orgao)
+          AND id_deputado IN (SELECT id_deputado FROM deputado)
+        GROUP BY id_orgao, id_deputado, cargo, data_inicio
     """),
     ("Evento_Orgao", """
         -- Ficam de fora eventos e órgãos ausentes dos arquivos principais.
-        INSERT INTO Evento_Orgao (idEvento, idOrgao)
+        INSERT INTO evento_orgao (id_evento, id_orgao)
         SELECT DISTINCT idEvento::INTEGER, idOrgao::INTEGER
         FROM stg_evento_orgao
-        WHERE idEvento::INTEGER IN (SELECT idEvento FROM Evento)
-          AND idOrgao::INTEGER IN (SELECT idOrgao FROM Orgao)
+        WHERE idEvento::INTEGER IN (SELECT id_evento FROM evento)
+          AND idOrgao::INTEGER IN (SELECT id_orgao FROM orgao)
     """),
     ("Autoria", """
         -- Só autores que são deputados; ficam de fora proposições ausentes dos arquivos.
-        INSERT INTO Autoria (idProposicao, ordemAssinatura, idDeputado, proponente)
+        INSERT INTO autoria (id_proposicao, ordem_assinatura, id_deputado, proponente)
         SELECT DISTINCT idProposicao::INTEGER, ordemAssinatura::INTEGER, id_da_uri(uriAutor),
                proponente::BOOLEAN
         FROM stg_autoria
         WHERE uriAutor LIKE '%/deputados/%'
-          AND idProposicao::INTEGER IN (SELECT idProposicao FROM Proposicao)
-          AND id_da_uri(uriAutor) IN (SELECT idDeputado FROM Deputado)
+          AND idProposicao::INTEGER IN (SELECT id_proposicao FROM proposicao)
+          AND id_da_uri(uriAutor) IN (SELECT id_deputado FROM deputado)
     """),
 ]
 
@@ -406,31 +408,31 @@ CARGA = [
 
 CONFERENCIA = [
     ("Despesas sem deputado (lideranças e legislatura anterior)",
-     "SELECT COUNT(*) FROM Despesa WHERE idDeputado IS NULL"),
+     "SELECT COUNT(*) FROM despesa WHERE id_deputado IS NULL"),
     ("Despesas sem fornecedor (sem CPF/CNPJ válido)",
-     "SELECT COUNT(*) FROM Despesa WHERE cnpjCPF IS NULL"),
+     "SELECT COUNT(*) FROM despesa WHERE cnpj_cpf IS NULL"),
     ("Despesas sem data de emissão",
-     "SELECT COUNT(*) FROM Despesa WHERE dataEmissao IS NULL"),
+     "SELECT COUNT(*) FROM despesa WHERE data_emissao IS NULL"),
     ("Presenças descartadas (evento ausente)",
-     "SELECT COUNT(*) FROM stg_presenca WHERE idEvento::INTEGER NOT IN (SELECT idEvento FROM Evento)"),
+     "SELECT COUNT(*) FROM stg_presenca WHERE idEvento::INTEGER NOT IN (SELECT id_evento FROM evento)"),
     ("Órgãos de eventos descartados (evento ausente)",
-     "SELECT COUNT(*) FROM stg_evento_orgao WHERE idEvento::INTEGER NOT IN (SELECT idEvento FROM Evento)"),
+     "SELECT COUNT(*) FROM stg_evento_orgao WHERE idEvento::INTEGER NOT IN (SELECT id_evento FROM evento)"),
     ("Órgãos de eventos descartados (órgão ausente)",
-     "SELECT COUNT(*) FROM stg_evento_orgao WHERE idOrgao::INTEGER NOT IN (SELECT idOrgao FROM Orgao)"),
+     "SELECT COUNT(*) FROM stg_evento_orgao WHERE idOrgao::INTEGER NOT IN (SELECT id_orgao FROM orgao)"),
     ("Eventos sem órgão após a carga",
-     "SELECT COUNT(*) FROM Evento WHERE idEvento NOT IN (SELECT idEvento FROM Evento_Orgao)"),
+     "SELECT COUNT(*) FROM evento WHERE id_evento NOT IN (SELECT id_evento FROM evento_orgao)"),
     ("Membros de órgão descartados (órgão ausente)",
-     "SELECT COUNT(*) FROM stg_membro_orgao WHERE id_da_uri(uriOrgao) NOT IN (SELECT idOrgao FROM Orgao)"),
+     "SELECT COUNT(*) FROM stg_membro_orgao WHERE id_da_uri(uriOrgao) NOT IN (SELECT id_orgao FROM orgao)"),
     ("Autorias de quem não é deputado (fora do modelo)",
      "SELECT COUNT(*) FROM stg_autoria WHERE uriAutor NOT LIKE '%/deputados/%'"),
     ("Autorias de deputados descartadas (proposição ausente)",
      "SELECT COUNT(*) FROM stg_autoria WHERE uriAutor LIKE '%/deputados/%' "
-     "AND idProposicao::INTEGER NOT IN (SELECT idProposicao FROM Proposicao)"),
+     "AND idProposicao::INTEGER NOT IN (SELECT id_proposicao FROM proposicao)"),
     ("Mandatos em aberto (sem saída registrada)",
-     "SELECT COUNT(*) FROM Mandato WHERE dataFim IS NULL"),
+     "SELECT COUNT(*) FROM mandato WHERE data_fim IS NULL"),
     ("Deputados da 57ª legislatura sem mandato",
-     "SELECT COUNT(*) FROM Deputado WHERE cpf IS NOT NULL "
-     "AND idDeputado NOT IN (SELECT idDeputado FROM Mandato)"),
+     "SELECT COUNT(*) FROM deputado WHERE cpf IS NOT NULL "
+     "AND id_deputado NOT IN (SELECT id_deputado FROM mandato)"),
 ]
 
 
